@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SupplierService } from "../src/features/suppliers/supplier.service.js";
-import { AppError, ValidationError } from "../src/shared/errors/index.js";
+import { ValidationError } from "../src/shared/errors/index.js";
 
 const supplier = {
   id: 7,
