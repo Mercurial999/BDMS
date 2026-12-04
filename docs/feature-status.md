@@ -25,7 +25,7 @@ BDMS uses ongoing feature-based development. Work is selected by business priori
 
 | Feature / area | Current status | Evidence and next action |
 |---|---|---|
-| Authentication | Needs verification | Login/JWT and active-account checks exist. PR #3 integrated route-level `authenticate` and least-privilege `authorize` middleware across Customers, Orders, Deliveries, Sales, Reports, and Dashboard. Representative 401/403/200 checks passed before merge; automated authorization tests and broader endpoint-level regression remain. |
+| Authentication | Needs verification | Login/JWT and active-account checks exist. PR #3 integrated route-level `authenticate` and least-privilege `authorize` middleware across Customers, Orders, Deliveries, Sales, Reports, and Dashboard. PR #5 added 13 automated authentication/authorization middleware tests. Representative 401/403/200 checks passed before merge; exhaustive endpoint-level authorization coverage and broader regression remain. |
 | Users / Roles / Permissions | Needs verification | Backend and frontend modules exist. Route-level permission checks are integrated for the six business route groups. Verify the one-Admin/staff rules and add automated, endpoint-by-endpoint permission coverage. |
 | Products | Working — needs ongoing verification | Product UI and backend feature exist. Preserve separation between product details and stock quantity. |
 | Inventory | Needs improvement | `PUT /api/inventory/:id` can change quantity without a matching movement. Inventory and movement quantities use Decimal columns and the reviewed Zod schemas accept fractional values. |
@@ -51,9 +51,9 @@ PR #3, **Secure backend business routes with permission-based authorization**, w
 - Added the missing `orders.read/create/update/delete` and `dashboard.read` permission seed entries. The existing idempotent seed process assigns seeded permissions to Administrator; the seed completed successfully against the development database before merge.
 - Backend `npm run build` passed before merge. The Docker backend image was rebuilt and the container restarted.
 - Representative runtime checks before merge: unauthenticated GET requests returned 401 for all six route groups; Warehouse Staff requests returned 403 for all six groups; Administrator requests returned 200 for Dashboard and Customers.
-- These are representative route-group checks, not a claim that every individual endpoint was manually exercised. No automated authorization test suite or full end-to-end regression run has been completed.
+- These are representative route-group checks, not a claim that every individual endpoint was manually exercised. PR #5 subsequently added 13 automated authentication/authorization middleware tests. Those tests cover middleware behavior; they do not provide exhaustive endpoint-by-endpoint permission coverage or a full end-to-end regression run.
 
-Remaining work: add automated authorization tests and perform broader endpoint-level regression against the merged `main` baseline.
+Remaining work: expand endpoint-level authorization coverage and perform broader endpoint-level and end-to-end regression against the merged `main` baseline.
 
 ## Supplier feature branch review (not yet in main)
 
@@ -72,7 +72,7 @@ The service performs a case-insensitive duplicate-name pre-check, but the databa
 
 ## Current main-baseline findings
 
-- The Customer, Orders, Deliveries, Sales, Reports, and Dashboard route groups now apply backend `authenticate` and least-privilege `authorize` middleware. Automated authorization tests and broader endpoint-level regression remain outstanding; frontend route guards alone do not secure API endpoints.
+- The Customer, Orders, Deliveries, Sales, Reports, and Dashboard route groups now apply backend `authenticate` and least-privilege `authorize` middleware. PR #5 added 13 automated authentication/authorization middleware tests; exhaustive endpoint-level permission coverage and broader end-to-end regression remain outstanding. Frontend route guards alone do not secure API endpoints.
 - The Orders backend exists, but no Orders frontend page/route was found in the reviewed frontend route tree.
 - `PUT /api/inventory/:id` can change an inventory quantity without creating a corresponding Stock Movement.
 - Inventory and Stock Movement quantities are Decimal in Prisma, and the reviewed Zod schemas do not enforce integers.
