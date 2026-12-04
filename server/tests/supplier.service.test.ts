@@ -79,6 +79,18 @@ describe("SupplierService", () => {
     expect(repository.create).toHaveBeenCalledWith({ name: "Northstar Flour" });
   });
 
+  it("translates a database uniqueness conflict during create to 409", async () => {
+    repository.findByNameInsensitive.mockResolvedValue(null);
+    repository.create.mockRejectedValue({ code: "P2002" });
+
+    await expect(
+      service.createSupplier({ name: "Northstar Flour" })
+    ).rejects.toMatchObject({
+      message: "Supplier name already exists.",
+      statusCode: 409,
+    });
+  });
+
   it("allows a supplier to retain its own name during update", async () => {
     repository.findById.mockResolvedValue(supplier);
     repository.findByNameInsensitive.mockResolvedValue(supplier);
@@ -103,6 +115,19 @@ describe("SupplierService", () => {
       statusCode: 409,
     });
     expect(repository.update).not.toHaveBeenCalled();
+  });
+
+  it("translates a database uniqueness conflict during update to 409", async () => {
+    repository.findById.mockResolvedValue(supplier);
+    repository.findByNameInsensitive.mockResolvedValue(null);
+    repository.update.mockRejectedValue({ code: "P2002" });
+
+    await expect(
+      service.updateSupplier(supplier.id, { name: "Renamed Supplier" })
+    ).rejects.toMatchObject({
+      message: "Supplier name already exists.",
+      statusCode: 409,
+    });
   });
 
   it("soft-deactivates an active supplier", async () => {
