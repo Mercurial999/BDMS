@@ -6,6 +6,25 @@ import {
 
 type SupplierStatus = "ACTIVE" | "INACTIVE";
 
+function isPrismaUniqueConstraintError(
+  error: unknown
+): error is { code: "P2002" } {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "P2002"
+  );
+}
+
+function throwSupplierNameConflict(error: unknown): never {
+  if (isPrismaUniqueConstraintError(error)) {
+    throw new AppError("Supplier name already exists.", 409);
+  }
+
+  throw error;
+}
+
 export class SupplierService {
   constructor(
     private readonly supplierRepository = new SupplierRepository()
@@ -43,7 +62,11 @@ export class SupplierService {
       throw new AppError("Supplier name already exists.", 409);
     }
 
-    return this.supplierRepository.create(data);
+    try {
+      return await this.supplierRepository.create(data);
+    } catch (error) {
+      throwSupplierNameConflict(error);
+    }
   }
 
   async updateSupplier(
@@ -68,7 +91,11 @@ export class SupplierService {
       }
     }
 
-    return this.supplierRepository.update(id, data);
+    try {
+      return await this.supplierRepository.update(id, data);
+    } catch (error) {
+      throwSupplierNameConflict(error);
+    }
   }
 
   async deactivateSupplier(id: number) {
