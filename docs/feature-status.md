@@ -1,10 +1,11 @@
 ﻿# BDMS Feature Status
 
 **Repository:** `Mercurial999/BDMS`
-**Source baseline:** `main` at commit `e2264b5`
-**Status updated:** 2026-11-21
+**Main source baseline:** `main` at commit `2e7b0b5`
+**Feature under review:** `feature/suppliers-integration` (11 commits ahead of `main`)
+**Status updated:** 2026-12-04
 
-> This is an evidence-based snapshot of the reviewed `main` baseline, not a live dashboard. It does not include unmerged work from feature branches or local working trees. Verification statements distinguish source inspection, manual checks, builds, automated tests, and end-to-end testing.
+> This is an evidence-based review snapshot. Main-baseline status remains distinct from unmerged feature-branch work. Supplier findings below describe the reviewed feature branch only; they do not mean the feature is already available on `main`. Verification statements distinguish source inspection, manual checks, builds, automated tests, and end-to-end testing.
 
 ## Official development status
 
@@ -35,7 +36,7 @@ BDMS uses ongoing feature-based development. Work is selected by business priori
 | Sales | Needs verification | Sales are derived from completed deliveries and the route group is protected by backend authentication and `sales.read`. Reconcile totals against delivery records and add endpoint-level authorization tests. |
 | Dashboard | Needs verification | The Dashboard route group is protected by backend authentication and `dashboard.read`. Representative Administrator access returned 200 before merge; reconcile metrics and test loading, empty, error, and unauthorized states. |
 | Reports | Needs verification | The Reports route group is protected by backend authentication and `reports.read`. Reconcile outputs against source records, verify filters/exports, and add endpoint-level authorization tests. |
-| Suppliers | Not in main baseline | The reviewed Prisma schema and route composition do not include the Supplier feature. Separate supplier-branch implementation and manual test evidence must not be represented as merged or verified on main. |
+| Suppliers | Implemented on feature branch; not in main | `feature/suppliers-integration` contains the Supplier Prisma model/migration, permission-protected CRUD/status API, and automated service/route tests. On this branch, `npm test` passed: 29 tests across 3 files; `npm run build` passed. Earlier local checks confirmed the migration and table in `bdms_db`; manual API checks confirmed representative 401, 403, and 200 responses. This is branch-specific evidence, not a claim that Suppliers are already on `main`. Review and merge through a focused PR, then verify the merged baseline. |
 | Purchase Receiving / Stock-In | Planned | Define supplier/reference/cost requirements and safe exactly-once stock posting before implementation. Supplier master data does not implement receiving or inventory posting. |
 | Customer Returns | Planned | Define return eligibility, item disposition, inventory effects, and sales reporting. |
 | Delivery Receipt printing | Planned / decision needed | Previously deferred. Confirm layout, numbering, required fields, and reprint behavior with the business. |
@@ -54,13 +55,20 @@ PR #3, **Secure backend business routes with permission-based authorization**, w
 
 Remaining work: add automated authorization tests and perform broader endpoint-level regression against the merged `main` baseline.
 
-## Supplier work outside the main baseline
+## Supplier feature branch review (not yet in main)
 
-Supplier master-data implementation and manual API verification were recorded on a separate development branch. That work included a Supplier model/migration, validation, CRUD/status endpoints, and soft-deactivation. Manual checks used the separate `bdms_restore_test` database; the backend build was also reported as passing at that time.
+The `feature/suppliers-integration` branch adds the Supplier Prisma model/migration, validation, repository/service/controller layers, permission-protected CRUD/status routes, and automated service/route tests.
 
-**This work is not present in the reviewed `main` baseline.** Do not describe Suppliers as implemented on main until the relevant branch changes are reviewed, integrated through a pull request, and verified against the resulting main commit. The supplier frontend and automated tests were still outstanding in the recorded implementation notes. Purchase receiving and inventory posting are separate features.
+**Verification reported for this branch:**
+- `npm test`: 3 test files passed, 29 tests passed (9 Supplier service, 7 Supplier route, and 13 existing authentication/authorization middleware tests).
+- `npm run build`: TypeScript build passed.
+- Earlier local database checks confirmed the Supplier migration was applied to `bdms_db`, migration status was up to date, and `public.suppliers` existed.
+- Manual API checks confirmed unauthenticated access returns 401, an authenticated non-Administrator account without `suppliers.read` returns 403, and an Administrator request returns 200.
+- Local Git status was clean and `git diff --check origin/main...HEAD` reported no whitespace errors. The branch contained 11 commits ahead of `main` and no commits behind at review time.
 
-The recorded supplier-name pre-check was case-insensitive, while the database unique index was case-sensitive; concurrent differently-cased inserts therefore remained a known race risk. See the [development log](development-log.md).
+These results are limited to the tested branch and scenarios. They do not establish exhaustive CRUD, all-role authorization, database-concurrency, or end-to-end coverage. **The feature is not available on `main` until its focused pull request is reviewed and merged.** Supplier frontend integration and purchase receiving/stock posting remain separate work.
+
+The service performs a case-insensitive duplicate-name pre-check, but the database unique index is case-sensitive. Concurrent differently-cased inserts can still race and may surface as an unhandled database uniqueness error; resolve this as a separate schema/error-handling decision, not as an assumed fix in this branch. See the [development log](development-log.md).
 
 ## Current main-baseline findings
 
@@ -78,6 +86,6 @@ The detailed, prioritized list of technical follow-ups and candidate features is
 
 ## Scope and verification record
 
-The source baseline for this snapshot is `main` commit `e2264b5` (2026-11-21). The findings above come from source inspection and previously recorded, separately scoped manual test evidence; they are not a claim that the entire application was executed or regression-tested on this commit. The route-security build and representative runtime checks were completed before merge, not as part of this documentation update. No local frontend/backend build, automated test suite, exhaustive API security test, or end-to-end regression was run for this documentation change.
+The main source baseline for this snapshot is `main` commit `2e7b0b5` (2026-11-27). Supplier implementation and verification findings are specific to `feature/suppliers-integration`, not the main baseline. The 29-test run, TypeScript build, and local Git checks were reported by the user during this feature review; exhaustive endpoint/security coverage and full end-to-end regression were not performed. This documentation update does not claim any additional local execution.
 
 For each future status change, record what changed, the exact branch/commit, workflow and scenarios tested, commands and outcomes, what remains untested, and the related pull request. Do not mark a feature verified solely because it compiles.
