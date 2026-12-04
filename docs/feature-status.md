@@ -2,7 +2,7 @@
 
 **Repository:** `Mercurial999/BDMS`
 **Main source baseline:** `main` at commit `2e7b0b5`
-**Feature under review:** `feature/suppliers-integration` (11 commits ahead of `main`)
+**Feature under review:** `feature/suppliers-integration` (13 commits ahead of `main`)
 **Status updated:** 2026-12-04
 
 > This is an evidence-based review snapshot. Main-baseline status remains distinct from unmerged feature-branch work. Supplier findings below describe the reviewed feature branch only; they do not mean the feature is already available on `main`. Verification statements distinguish source inspection, manual checks, builds, automated tests, and end-to-end testing.
@@ -64,7 +64,7 @@ The `feature/suppliers-integration` branch adds the Supplier Prisma model/migrat
 - `npm run build`: TypeScript build passed.
 - Earlier local database checks confirmed the Supplier migration was applied to `bdms_db`, migration status was up to date, and `public.suppliers` existed.
 - Manual API checks confirmed unauthenticated access returns 401, an authenticated non-Administrator account without `suppliers.read` returns 403, and an Administrator request returns 200.
-- Local Git status was clean and `git diff --check origin/main...HEAD` reported no whitespace errors. The branch contained 11 commits ahead of `main` and no commits behind at review time.
+- Local Git status was clean and `git diff --check origin/main...HEAD` reported no whitespace errors. At the time of this documentation correction, the branch contains 13 commits ahead of `main` and no commits behind.
 
 These results are limited to the tested branch and scenarios. They do not establish exhaustive CRUD, all-role authorization, database-concurrency, or end-to-end coverage. **The feature is not available on `main` until its focused pull request is reviewed and merged.** Supplier frontend integration and purchase receiving/stock posting remain separate work.
 
