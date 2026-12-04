@@ -2,7 +2,7 @@
 
 **Repository:** `Mercurial999/BDMS`
 **Main source baseline:** `main` at commit `2e7b0b5`
-**Feature under review:** `feature/suppliers-integration` (13 commits ahead of `main`)
+**Feature under review:** `feature/suppliers-integration`
 **Status updated:** 2026-12-04
 
 > This is an evidence-based review snapshot. Main-baseline status remains distinct from unmerged feature-branch work. Supplier findings below describe the reviewed feature branch only; they do not mean the feature is already available on `main`. Verification statements distinguish source inspection, manual checks, builds, automated tests, and end-to-end testing.
