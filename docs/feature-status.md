@@ -1,10 +1,11 @@
 ﻿# BDMS Feature Status
 
 **Repository:** `Mercurial999/BDMS`
-**Source baseline:** `main` at commit `e2264b5`
-**Status updated:** 2026-11-21
+**Main source baseline:** `main` at commit `2e7b0b5`
+**Feature under review:** `feature/suppliers-integration`
+**Status updated:** 2026-12-05
 
-> This is an evidence-based snapshot of the reviewed `main` baseline, not a live dashboard. It does not include unmerged work from feature branches or local working trees. Verification statements distinguish source inspection, manual checks, builds, automated tests, and end-to-end testing.
+> This is an evidence-based review snapshot. Main-baseline status remains distinct from unmerged feature-branch work. Supplier findings below describe the reviewed feature branch only; they do not mean the feature is already available on `main`. Verification statements distinguish source inspection, manual checks, builds, automated tests, and end-to-end testing.
 
 ## Official development status
 
@@ -24,7 +25,7 @@ BDMS uses ongoing feature-based development. Work is selected by business priori
 
 | Feature / area | Current status | Evidence and next action |
 |---|---|---|
-| Authentication | Needs verification | Login/JWT and active-account checks exist. PR #3 integrated route-level `authenticate` and least-privilege `authorize` middleware across Customers, Orders, Deliveries, Sales, Reports, and Dashboard. Representative 401/403/200 checks passed before merge; automated authorization tests and broader endpoint-level regression remain. |
+| Authentication | Needs verification | Login/JWT and active-account checks exist. PR #3 integrated route-level `authenticate` and least-privilege `authorize` middleware across Customers, Orders, Deliveries, Sales, Reports, and Dashboard. PR #5 added 13 automated authentication/authorization middleware tests. Representative 401/403/200 checks passed before merge; exhaustive endpoint-level authorization coverage and broader regression remain. |
 | Users / Roles / Permissions | Needs verification | Backend and frontend modules exist. Route-level permission checks are integrated for the six business route groups. Verify the one-Admin/staff rules and add automated, endpoint-by-endpoint permission coverage. |
 | Products | Working — needs ongoing verification | Product UI and backend feature exist. Preserve separation between product details and stock quantity. |
 | Inventory | Needs improvement | `PUT /api/inventory/:id` can change quantity without a matching movement. Inventory and movement quantities use Decimal columns and the reviewed Zod schemas accept fractional values. |
@@ -35,7 +36,7 @@ BDMS uses ongoing feature-based development. Work is selected by business priori
 | Sales | Needs verification | Sales are derived from completed deliveries and the route group is protected by backend authentication and `sales.read`. Reconcile totals against delivery records and add endpoint-level authorization tests. |
 | Dashboard | Needs verification | The Dashboard route group is protected by backend authentication and `dashboard.read`. Representative Administrator access returned 200 before merge; reconcile metrics and test loading, empty, error, and unauthorized states. |
 | Reports | Needs verification | The Reports route group is protected by backend authentication and `reports.read`. Reconcile outputs against source records, verify filters/exports, and add endpoint-level authorization tests. |
-| Suppliers | Not in main baseline | The reviewed Prisma schema and route composition do not include the Supplier feature. Separate supplier-branch implementation and manual test evidence must not be represented as merged or verified on main. |
+| Suppliers | Implemented on feature branch; not in main | `feature/suppliers-integration` contains the Supplier Prisma model/migrations, permission-protected CRUD/status API, and automated service/route tests. A follow-up adds a PostgreSQL unique expression index on `LOWER(name)` and maps Prisma `P2002` conflicts to HTTP 409 for create/update. The updated suite has 31 passing tests, the TypeScript build and Prisma schema validation passed, and the expression-index migration was applied to the confirmed Docker `bdms_db` database and verified in PostgreSQL. The custom expression index is SQL-managed because Prisma 7.9 does not model expression indexes in the schema. This is branch-specific work, not available on `main`. |
 | Purchase Receiving / Stock-In | Planned | Define supplier/reference/cost requirements and safe exactly-once stock posting before implementation. Supplier master data does not implement receiving or inventory posting. |
 | Customer Returns | Planned | Define return eligibility, item disposition, inventory effects, and sales reporting. |
 | Delivery Receipt printing | Planned / decision needed | Previously deferred. Confirm layout, numbering, required fields, and reprint behavior with the business. |
@@ -50,21 +51,28 @@ PR #3, **Secure backend business routes with permission-based authorization**, w
 - Added the missing `orders.read/create/update/delete` and `dashboard.read` permission seed entries. The existing idempotent seed process assigns seeded permissions to Administrator; the seed completed successfully against the development database before merge.
 - Backend `npm run build` passed before merge. The Docker backend image was rebuilt and the container restarted.
 - Representative runtime checks before merge: unauthenticated GET requests returned 401 for all six route groups; Warehouse Staff requests returned 403 for all six groups; Administrator requests returned 200 for Dashboard and Customers.
-- These are representative route-group checks, not a claim that every individual endpoint was manually exercised. No automated authorization test suite or full end-to-end regression run has been completed.
+- These are representative route-group checks, not a claim that every individual endpoint was manually exercised. PR #5 subsequently added 13 automated authentication/authorization middleware tests. Those tests cover middleware behavior; they do not provide exhaustive endpoint-by-endpoint permission coverage or a full end-to-end regression run.
 
-Remaining work: add automated authorization tests and perform broader endpoint-level regression against the merged `main` baseline.
+Remaining work: expand endpoint-level authorization coverage and perform broader endpoint-level and end-to-end regression against the merged `main` baseline.
 
-## Supplier work outside the main baseline
+## Supplier feature branch review (not yet in main)
 
-Supplier master-data implementation and manual API verification were recorded on a separate development branch. That work included a Supplier model/migration, validation, CRUD/status endpoints, and soft-deactivation. Manual checks used the separate `bdms_restore_test` database; the backend build was also reported as passing at that time.
+The `feature/suppliers-integration` branch adds the Supplier Prisma model/migration, validation, repository/service/controller layers, permission-protected CRUD/status routes, and automated service/route tests.
 
-**This work is not present in the reviewed `main` baseline.** Do not describe Suppliers as implemented on main until the relevant branch changes are reviewed, integrated through a pull request, and verified against the resulting main commit. The supplier frontend and automated tests were still outstanding in the recorded implementation notes. Purchase receiving and inventory posting are separate features.
+**Verification reported for this branch:**
+- `npm test`: 3 test files passed, 31 tests passed (11 Supplier service, 7 Supplier route, and 13 authentication/authorization middleware tests).
+- `npm run build`: TypeScript build passed.
+- The Supplier migrations are applied to the Docker `bdms_db` database. The case-insensitive uniqueness migration is recorded as successful, and PostgreSQL confirms the `suppliers_name_lower_key` unique expression index on `LOWER(name)`. A pre-migration duplicate check returned no case-insensitive duplicates.
+- Manual API checks against the rebuilt backend confirmed unauthenticated access returns 401 and an Administrator login followed by `GET /api/suppliers` returns 200. A separate authenticated account without `suppliers.read` returned 403.
+- The backend Docker image was rebuilt and the backend container restarted without restarting the database or frontend. Container logs reported `Server running on port 5000`.
 
-The recorded supplier-name pre-check was case-insensitive, while the database unique index was case-sensitive; concurrent differently-cased inserts therefore remained a known race risk. See the [development log](development-log.md).
+These results are limited to the tested branch and scenarios. They do not establish exhaustive CRUD, all-role authorization, database-concurrency, or end-to-end coverage. **The feature is not available on `main` until its focused pull request is reviewed and merged.** Supplier frontend integration and purchase receiving/stock posting remain separate work.
+
+The service retains its case-insensitive pre-check for friendly sequential validation. A new migration adds a PostgreSQL unique expression index on `LOWER(name)` to enforce the rule under concurrent writes, after a preflight that aborts and lists supplier IDs if case-insensitive duplicates already exist. Supplier create/update translate Prisma `P2002` conflicts to HTTP 409. The PostgreSQL unique expression index on `LOWER(name)` is now applied to the confirmed Docker `bdms_db` database and verified in `pg_indexes`; its migration preflight found no existing case-insensitive duplicates. The SQL-managed expression index is not represented in Prisma 7.9's schema model. See the [development log](development-log.md).
 
 ## Current main-baseline findings
 
-- The Customer, Orders, Deliveries, Sales, Reports, and Dashboard route groups now apply backend `authenticate` and least-privilege `authorize` middleware. Automated authorization tests and broader endpoint-level regression remain outstanding; frontend route guards alone do not secure API endpoints.
+- The Customer, Orders, Deliveries, Sales, Reports, and Dashboard route groups now apply backend `authenticate` and least-privilege `authorize` middleware. PR #5 added 13 automated authentication/authorization middleware tests; exhaustive endpoint-level permission coverage and broader end-to-end regression remain outstanding. Frontend route guards alone do not secure API endpoints.
 - The Orders backend exists, but no Orders frontend page/route was found in the reviewed frontend route tree.
 - `PUT /api/inventory/:id` can change an inventory quantity without creating a corresponding Stock Movement.
 - Inventory and Stock Movement quantities are Decimal in Prisma, and the reviewed Zod schemas do not enforce integers.
@@ -78,6 +86,6 @@ The detailed, prioritized list of technical follow-ups and candidate features is
 
 ## Scope and verification record
 
-The source baseline for this snapshot is `main` commit `e2264b5` (2026-11-21). The findings above come from source inspection and previously recorded, separately scoped manual test evidence; they are not a claim that the entire application was executed or regression-tested on this commit. The route-security build and representative runtime checks were completed before merge, not as part of this documentation update. No local frontend/backend build, automated test suite, exhaustive API security test, or end-to-end regression was run for this documentation change.
+The main source baseline for this snapshot is `main` commit `2e7b0b5` (2026-11-27). Supplier implementation and verification findings are specific to `feature/suppliers-integration`, not the main baseline. The user reported the updated 31-test suite, TypeScript build, and Prisma schema validation passing on the feature branch. The case-insensitive uniqueness migration was applied to the confirmed Docker `bdms_db` database and the resulting PostgreSQL index was verified. The backend image was rebuilt and the container restarted; unauthenticated and Administrator API smoke checks returned 401 and 200 respectively, while a separate account without `suppliers.read` returned 403. A runtime race/concurrent-write test, exhaustive CRUD/authorization coverage, and full end-to-end regression were not performed. Exhaustive endpoint/security coverage and full end-to-end regression were not performed.
 
 For each future status change, record what changed, the exact branch/commit, workflow and scenarios tested, commands and outcomes, what remains untested, and the related pull request. Do not mark a feature verified solely because it compiles.
