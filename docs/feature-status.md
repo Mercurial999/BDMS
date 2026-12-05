@@ -3,7 +3,7 @@
 **Repository:** `Mercurial999/BDMS`
 **Main source baseline:** `main` at commit `2e7b0b5`
 **Feature under review:** `feature/suppliers-integration`
-**Status updated:** 2026-12-04
+**Status updated:** 2026-12-05
 
 > This is an evidence-based review snapshot. Main-baseline status remains distinct from unmerged feature-branch work. Supplier findings below describe the reviewed feature branch only; they do not mean the feature is already available on `main`. Verification statements distinguish source inspection, manual checks, builds, automated tests, and end-to-end testing.
 
@@ -36,7 +36,7 @@ BDMS uses ongoing feature-based development. Work is selected by business priori
 | Sales | Needs verification | Sales are derived from completed deliveries and the route group is protected by backend authentication and `sales.read`. Reconcile totals against delivery records and add endpoint-level authorization tests. |
 | Dashboard | Needs verification | The Dashboard route group is protected by backend authentication and `dashboard.read`. Representative Administrator access returned 200 before merge; reconcile metrics and test loading, empty, error, and unauthorized states. |
 | Reports | Needs verification | The Reports route group is protected by backend authentication and `reports.read`. Reconcile outputs against source records, verify filters/exports, and add endpoint-level authorization tests. |
-| Suppliers | Implemented on feature branch; not in main | `feature/suppliers-integration` contains the Supplier Prisma model/migrations, permission-protected CRUD/status API, and automated service/route tests. A follow-up adds a PostgreSQL unique expression index on `LOWER(name)` and maps Prisma `P2002` conflicts to HTTP 409 for create/update. The new conflict tests have been added but still require local execution; previously reported verification remains 29 passing tests and a successful build. The custom expression index is SQL-managed because Prisma 7.9 does not model expression indexes in the schema. This is branch-specific work, not available on `main`. |
+| Suppliers | Implemented on feature branch; not in main | `feature/suppliers-integration` contains the Supplier Prisma model/migrations, permission-protected CRUD/status API, and automated service/route tests. A follow-up adds a PostgreSQL unique expression index on `LOWER(name)` and maps Prisma `P2002` conflicts to HTTP 409 for create/update. The updated suite has 31 passing tests, the TypeScript build and Prisma schema validation passed, and the expression-index migration was applied to the confirmed Docker `bdms_db` database and verified in PostgreSQL. The custom expression index is SQL-managed because Prisma 7.9 does not model expression indexes in the schema. This is branch-specific work, not available on `main`. |
 | Purchase Receiving / Stock-In | Planned | Define supplier/reference/cost requirements and safe exactly-once stock posting before implementation. Supplier master data does not implement receiving or inventory posting. |
 | Customer Returns | Planned | Define return eligibility, item disposition, inventory effects, and sales reporting. |
 | Delivery Receipt printing | Planned / decision needed | Previously deferred. Confirm layout, numbering, required fields, and reprint behavior with the business. |
@@ -60,15 +60,15 @@ Remaining work: expand endpoint-level authorization coverage and perform broader
 The `feature/suppliers-integration` branch adds the Supplier Prisma model/migration, validation, repository/service/controller layers, permission-protected CRUD/status routes, and automated service/route tests.
 
 **Verification reported for this branch:**
-- `npm test`: 3 test files passed, 29 tests passed (9 Supplier service, 7 Supplier route, and 13 existing authentication/authorization middleware tests).
+- `npm test`: 3 test files passed, 31 tests passed (11 Supplier service, 7 Supplier route, and 13 authentication/authorization middleware tests).
 - `npm run build`: TypeScript build passed.
-- Earlier local database checks confirmed the Supplier migration was applied to `bdms_db`, migration status was up to date, and `public.suppliers` existed.
-- Manual API checks confirmed unauthenticated access returns 401, an authenticated non-Administrator account without `suppliers.read` returns 403, and an Administrator request returns 200.
-- Local Git status was clean and `git diff --check origin/main...HEAD` reported no whitespace errors. The branch comparison is intentionally kept out of this status narrative because commit counts change as work is added.
+- The Supplier migrations are applied to the Docker `bdms_db` database. The case-insensitive uniqueness migration is recorded as successful, and PostgreSQL confirms the `suppliers_name_lower_key` unique expression index on `LOWER(name)`. A pre-migration duplicate check returned no case-insensitive duplicates.
+- Manual API checks against the rebuilt backend confirmed unauthenticated access returns 401 and an Administrator login followed by `GET /api/suppliers` returns 200. A separate authenticated account without `suppliers.read` returned 403.
+- The backend Docker image was rebuilt and the backend container restarted without restarting the database or frontend. Container logs reported `Server running on port 5000`.
 
 These results are limited to the tested branch and scenarios. They do not establish exhaustive CRUD, all-role authorization, database-concurrency, or end-to-end coverage. **The feature is not available on `main` until its focused pull request is reviewed and merged.** Supplier frontend integration and purchase receiving/stock posting remain separate work.
 
-The service retains its case-insensitive pre-check for friendly sequential validation. A new migration adds a PostgreSQL unique expression index on `LOWER(name)` to enforce the rule under concurrent writes, after a preflight that aborts and lists supplier IDs if case-insensitive duplicates already exist. Supplier create/update translate Prisma `P2002` conflicts to HTTP 409. The new migration and tests are committed on this feature branch but have not yet been applied/run against the user's local database; the SQL-managed expression index is not represented in Prisma 7.9's schema model. See the [development log](development-log.md).
+The service retains its case-insensitive pre-check for friendly sequential validation. A new migration adds a PostgreSQL unique expression index on `LOWER(name)` to enforce the rule under concurrent writes, after a preflight that aborts and lists supplier IDs if case-insensitive duplicates already exist. Supplier create/update translate Prisma `P2002` conflicts to HTTP 409. The PostgreSQL unique expression index on `LOWER(name)` is now applied to the confirmed Docker `bdms_db` database and verified in `pg_indexes`; its migration preflight found no existing case-insensitive duplicates. The SQL-managed expression index is not represented in Prisma 7.9's schema model. See the [development log](development-log.md).
 
 ## Current main-baseline findings
 
@@ -86,6 +86,6 @@ The detailed, prioritized list of technical follow-ups and candidate features is
 
 ## Scope and verification record
 
-The main source baseline for this snapshot is `main` commit `2e7b0b5` (2026-11-27). Supplier implementation and verification findings are specific to `feature/suppliers-integration`, not the main baseline. The original 29-test run, TypeScript build, and local Git checks were reported by the user during this feature review. Two additional service tests now cover database uniqueness conflicts, but the updated 31-test suite, build, migration preflight/application, and runtime conflict response still require local verification. Exhaustive endpoint/security coverage and full end-to-end regression were not performed.
+The main source baseline for this snapshot is `main` commit `2e7b0b5` (2026-11-27). Supplier implementation and verification findings are specific to `feature/suppliers-integration`, not the main baseline. The user reported the updated 31-test suite, TypeScript build, and Prisma schema validation passing on the feature branch. The case-insensitive uniqueness migration was applied to the confirmed Docker `bdms_db` database and the resulting PostgreSQL index was verified. The backend image was rebuilt and the container restarted; unauthenticated and Administrator API smoke checks returned 401 and 200 respectively, while a separate account without `suppliers.read` returned 403. A runtime race/concurrent-write test, exhaustive CRUD/authorization coverage, and full end-to-end regression were not performed. Exhaustive endpoint/security coverage and full end-to-end regression were not performed.
 
 For each future status change, record what changed, the exact branch/commit, workflow and scenarios tested, commands and outcomes, what remains untested, and the related pull request. Do not mark a feature verified solely because it compiles.
