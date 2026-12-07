@@ -9,7 +9,9 @@ import type { Order } from "../../types/order.types";
 
 function DeliveriesPage() {
   const { hasPermission } = useAuth();
-  const canCreate = hasPermission("deliveries.create");
+  const canReadDeliveries = hasPermission("deliveries.read");
+  const canReadOrders = hasPermission("orders.read");
+  const canCreate = hasPermission("deliveries.create") && canReadOrders;
   const canUpdate = hasPermission("deliveries.update");
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -23,7 +25,10 @@ function DeliveriesPage() {
   async function load(): Promise<void> {
     try {
       setError(null);
-      const [deliveryData, orderData] = await Promise.all([getDeliveries(), getOrders()]);
+      const [deliveryData, orderData] = await Promise.all([
+        canReadDeliveries ? getDeliveries() : Promise.resolve([]),
+        canReadOrders ? getOrders() : Promise.resolve([]),
+      ]);
       setDeliveries(deliveryData);
       setOrders(orderData);
     } catch (requestError) {
@@ -82,7 +87,7 @@ function DeliveriesPage() {
       {error && <p className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">{error}</p>}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="overflow-x-auto rounded-lg border border-stone-200 bg-white p-4 shadow-sm">
+        {canReadDeliveries && <div className="overflow-x-auto rounded-lg border border-stone-200 bg-white p-4 shadow-sm">
           <h3 className="mb-4 text-lg font-semibold text-stone-800">Delivery history</h3>
           {isLoading ? <p className="text-sm text-stone-500">Loading deliveries...</p> : deliveries.length === 0 ? (
             <p className="py-6 text-center text-sm text-stone-500">No deliveries have been created yet.</p>
@@ -101,7 +106,7 @@ function DeliveriesPage() {
               ))}</tbody>
             </table>
           )}
-        </div>
+        </div>}
 
         {canCreate && (
           <form className="h-fit space-y-4 rounded-lg border border-stone-200 bg-white p-5 shadow-sm" onSubmit={submit}>
