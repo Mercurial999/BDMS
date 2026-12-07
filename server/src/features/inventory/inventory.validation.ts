@@ -1,28 +1,20 @@
 import { z } from "zod";
 
-export const createInventorySchema = z.object({
-  productId: z
-    .number()
-    .int()
-    .positive("Product ID must be a positive number."),
+export const createInventorySchema = z
+  .object({
+    productId: z.number().int().positive("Product ID must be a positive number."),
+    minimumStock: z
+      .number()
+      .int()
+      .nonnegative("Minimum stock must be a nonnegative whole number."),
+  })
+  .strict();
 
-  quantity: z
-    .number()
-    .nonnegative("Quantity cannot be negative."),
-
-  minimumStock: z
-    .number()
-    .nonnegative("Minimum stock cannot be negative."),
-});
-
-export const updateInventorySchema = z.object({
-  quantity: z
-    .number()
-    .nonnegative("Quantity cannot be negative.")
-    .optional(),
-
-  minimumStock: z
-    .number()
-    .nonnegative("Minimum stock cannot be negative.")
-    .optional(),
-});
+export const updateInventorySchema = z
+  .object({
+    minimumStock: z
+      .number()
+      .int()
+      .nonnegative("Minimum stock must be a nonnegative whole number."),
+  })
+  .strict();
