@@ -39,6 +39,10 @@ function OrdersPage() {
   const canCreate = hasPermission("orders.create");
   const canUpdate = hasPermission("orders.update");
   const canDelete = hasPermission("orders.delete");
+  const canReadCustomers = hasPermission("customers.read");
+  const canReadProducts = hasPermission("products.read");
+  const canCreateOrder = canCreate && canReadCustomers && canReadProducts;
+  const canEditDetails = canUpdate && canReadCustomers;
   const [orders, setOrders] = useState<Order[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -59,7 +63,11 @@ function OrdersPage() {
   async function load(): Promise<void> {
     try {
       setError(null);
-      const [orderData, customerData, productData] = await Promise.all([getOrders(), getCustomers(), getProducts()]);
+      const [orderData, customerData, productData] = await Promise.all([
+        getOrders(),
+        canReadCustomers ? getCustomers() : Promise.resolve([]),
+        canReadProducts ? getProducts() : Promise.resolve([]),
+      ]);
       setOrders(orderData);
       setCustomers(customerData.filter((customer) => customer.status === "ACTIVE"));
       setProducts(productData.filter((product) => product.status === "ACTIVE"));
@@ -233,14 +241,14 @@ function OrdersPage() {
               {order.notes && <p className="mt-3 text-sm text-stone-600">Notes: {order.notes}</p>}
               {order.status === "PENDING" && canUpdate && (
                 <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-stone-100 pt-3">
-                  <button className="text-sm font-semibold text-amber-700 underline" onClick={() => beginEdit(order)}>Edit order details</button>
-                  <div className="flex flex-wrap items-center gap-2">
+                  {canEditDetails && <button className="text-sm font-semibold text-amber-700 underline" onClick={() => beginEdit(order)}>Edit order details</button>}
+                  {canReadProducts && <div className="flex flex-wrap items-center gap-2">
                     <select aria-label={`Add product to order ${order.id}`} className="rounded border border-stone-300 px-2 py-1.5 text-sm" value={newItemByOrder[order.id]?.productId ?? ""} onChange={(event) => setNewItemByOrder((current) => ({ ...current, [order.id]: { ...(current[order.id] ?? { ...emptyItem }), productId: event.target.value } }))}>
                       <option value="">Add product...</option>{products.filter((product) => !order.items.some((item) => item.productId === product.id)).map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}
                     </select>
                     <input aria-label={`New item quantity for order ${order.id}`} className="w-20 rounded border border-stone-300 px-2 py-1.5 text-sm" type="number" min="1" step="1" value={newItemByOrder[order.id]?.quantity ?? "1"} onChange={(event) => setNewItemByOrder((current) => ({ ...current, [order.id]: { ...(current[order.id] ?? { ...emptyItem }), quantity: event.target.value } }))} />
                     <button className="text-sm font-semibold text-amber-700 underline" onClick={() => void handleAddItem(order.id)}>Add item</button>
-                  </div>
+                  </div>}
                   <button className="ml-auto rounded bg-emerald-800 px-3 py-2 text-sm font-semibold text-white" onClick={() => void handleStatusAction("confirm", order.id)}>Confirm order</button>
                   <button className="text-sm text-red-700 underline" onClick={() => void handleStatusAction("cancel", order.id)}>Cancel</button>
                 </div>
@@ -251,7 +259,7 @@ function OrdersPage() {
           ))}
         </div>
 
-        {canCreate && (
+        {canCreateOrder && (
           <form className="h-fit space-y-4 rounded-lg border border-stone-200 bg-white p-5 shadow-sm" onSubmit={handleCreate}>
             <div><h3 className="text-lg font-semibold text-stone-800">Create order</h3><p className="mt-1 text-sm text-stone-500">New orders are saved as Pending. No stock is deducted.</p></div>
             <label className="block space-y-1 text-sm font-medium text-stone-700">Customer
