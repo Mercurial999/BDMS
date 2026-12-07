@@ -25,70 +25,70 @@ export class InventoryRepository {
   }
 
   async findForUpdate(
-  id: number,
-  client: Prisma.TransactionClient = prisma
-) {
-  const result = await client.$queryRaw<
-    Array<{
-      id: number;
-      productId: number;
-      quantity: Prisma.Decimal;
-      minimumStock: Prisma.Decimal;
-      createdAt: Date;
-      updatedAt: Date;
-    }>
-  >`
-    SELECT
-      id,
-      "productId",
-      quantity,
-      "minimumStock",
-      "createdAt",
-      "updatedAt"
-    FROM "inventory"
-    WHERE id = ${id}
-    FOR UPDATE
-  `;
+    id: number,
+    client: Prisma.TransactionClient = prisma
+  ) {
+    const result = await client.$queryRaw<
+      Array<{
+        id: number;
+        productId: number;
+        quantity: Prisma.Decimal;
+        minimumStock: Prisma.Decimal;
+        createdAt: Date;
+        updatedAt: Date;
+      }>
+    >`
+      SELECT
+        id,
+        "productId",
+        quantity,
+        "minimumStock",
+        "createdAt",
+        "updatedAt"
+      FROM "inventory"
+      WHERE id = ${id}
+      FOR UPDATE
+    `;
 
-  if (result.length === 0) {
-    return null;
+    if (result.length === 0) {
+      return null;
+    }
+
+    return result[0];
   }
 
-  return result[0];
-}
+  async findForUpdateByProductId(
+    productId: number,
+    client: Prisma.TransactionClient = prisma
+  ) {
+    const result = await client.$queryRaw<
+      Array<{
+        id: number;
+        productId: number;
+        quantity: Prisma.Decimal;
+        minimumStock: Prisma.Decimal;
+        createdAt: Date;
+        updatedAt: Date;
+      }>
+    >`
+      SELECT
+        id,
+        "productId",
+        quantity,
+        "minimumStock",
+        "createdAt",
+        "updatedAt"
+      FROM "inventory"
+      WHERE "productId" = ${productId}
+      FOR UPDATE
+    `;
 
-async findForUpdateByProductId(
-  productId: number,
-  client: Prisma.TransactionClient = prisma,
-) {
-  const result = await client.$queryRaw<
-    Array<{
-      id: number;
-      productId: number;
-      quantity: Prisma.Decimal;
-      minimumStock: Prisma.Decimal;
-      createdAt: Date;
-      updatedAt: Date;
-    }>
-  >`
-    SELECT
-      id,
-      "productId",
-      quantity,
-      "minimumStock",
-      "createdAt",
-      "updatedAt"
-    FROM "inventory"
-    WHERE "productId" = ${productId}
-    FOR UPDATE
-  `;
+    if (result.length === 0) {
+      return null;
+    }
 
-  if (result.length === 0) {
-    return null;
+    return result[0];
   }
-
-  return result[0];
-}
 
   async findByProductId(productId: number) {
     return prisma.inventory.findUnique({
@@ -103,11 +103,14 @@ async findForUpdateByProductId(
 
   async create(data: {
     productId: number;
-    quantity: number;
     minimumStock: number;
   }) {
     return prisma.inventory.create({
-      data,
+      data: {
+        productId: data.productId,
+        quantity: 0,
+        minimumStock: data.minimumStock,
+      },
       include: {
         product: true,
       },
@@ -115,20 +118,20 @@ async findForUpdateByProductId(
   }
 
   async update(
-  id: number,
-  data: {
-    quantity?: number | Prisma.Decimal;
-    minimumStock?: number | Prisma.Decimal;
-  },
-  client: Prisma.TransactionClient = prisma,
-){
-  return client.inventory.update({
-    where: {
-      id,
+    id: number,
+    data: {
+      quantity?: number | Prisma.Decimal;
+      minimumStock?: number | Prisma.Decimal;
     },
-    data,
-  });
-}
+    client: Prisma.TransactionClient = prisma
+  ) {
+    return client.inventory.update({
+      where: {
+        id,
+      },
+      data,
+    });
+  }
 }
 
 export const inventoryRepository = new InventoryRepository();
