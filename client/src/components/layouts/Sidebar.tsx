@@ -2,51 +2,16 @@ import { NavLink } from "react-router-dom";
 import { useAuth } from "../../context/useAuth";
 
 const navigationItems = [
-  {
-    label: "Dashboard",
-    path: "/dashboard",
-    permission: null,
-  },
-  {
-    label: "Users",
-    path: "/users",
-    permission: "users.read",
-  },
-  {
-    label: "Roles",
-    path: "/roles",
-    permission: "roles.read",
-  },
-  {
-    label: "Inventory",
-    path: "/inventory",
-    permission: "inventory.read",
-  },
-  {
-    label: "Products",
-    path: "/products",
-    permission: "products.read",
-  },
-  {
-    label: "Customers",
-    path: "/customers",
-    permission: "customers.read",
-  },
-  {
-    label: "Deliveries",
-    path: "/deliveries",
-    permission: "deliveries.read",
-  },
-  {
-    label: "Sales",
-    path: "/sales",
-    permission: "reports.read",
-  },
-  {
-    label: "Reports",
-    path: "/reports",
-    permission: "reports.read",
-  },
+  { label: "Dashboard", path: "/dashboard", permission: null },
+  { label: "Users", path: "/users", permission: "users.read" },
+  { label: "Roles", path: "/roles", permission: "roles.read" },
+  { label: "Inventory", path: "/inventory", permission: "inventory.read" },
+  { label: "Products", path: "/products", permission: "products.read" },
+  { label: "Customers", path: "/customers", permission: "customers.read" },
+  { label: "Orders", path: "/orders", permission: "orders.read" },
+  { label: "Deliveries", path: "/deliveries", permission: "deliveries.read" },
+  { label: "Sales", path: "/sales", permission: "reports.read" },
+  { label: "Reports", path: "/reports", permission: "reports.read" },
 ];
 
 function Sidebar() {
@@ -64,9 +29,7 @@ function Sidebar() {
           <NavLink
             key={item.path}
             to={item.path}
-            className={({ isActive }) =>
-              isActive ? "nav-link active" : "nav-link"
-            }
+            className={({ isActive }) => isActive ? "nav-link active" : "nav-link"}
           >
             {item.label}
           </NavLink>
