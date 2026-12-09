@@ -2,8 +2,8 @@ export interface InventoryItem {
   id: number;
   productId: number;
   productName: string;
-  quantity: number | string;
-  minimumStock: number | string;
+  quantity: number;
+  minimumStock: number;
   stockStatus: "NORMAL" | "LOW_STOCK" | "OUT_OF_STOCK";
   createdAt: string;
   updatedAt: string;

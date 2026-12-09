@@ -6,7 +6,7 @@ export interface StockMovement {
   inventoryId: number;
   type: StockMovementType;
   reason: StockMovementReason;
-  quantity: number | string;
+  quantity: number;
   reference?: string | null;
   notes?: string | null;
   createdAt: string;

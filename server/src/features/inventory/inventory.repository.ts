@@ -32,8 +32,8 @@ export class InventoryRepository {
       Array<{
         id: number;
         productId: number;
-        quantity: Prisma.Decimal;
-        minimumStock: Prisma.Decimal;
+        quantity: number;
+        minimumStock: number;
         createdAt: Date;
         updatedAt: Date;
       }>
@@ -65,8 +65,8 @@ export class InventoryRepository {
       Array<{
         id: number;
         productId: number;
-        quantity: Prisma.Decimal;
-        minimumStock: Prisma.Decimal;
+        quantity: number;
+        minimumStock: number;
         createdAt: Date;
         updatedAt: Date;
       }>
@@ -120,8 +120,8 @@ export class InventoryRepository {
   async update(
     id: number,
     data: {
-      quantity?: number | Prisma.Decimal;
-      minimumStock?: number | Prisma.Decimal;
+      quantity?: number;
+      minimumStock?: number;
     },
     client: Prisma.TransactionClient = prisma
   ) {

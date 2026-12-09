@@ -172,7 +172,7 @@ async completeDelivery(id: number) {
         );
       }
 
-      if (inventory.quantity.lt(item.quantity)) {
+      if (inventory.quantity < item.quantity) {
         throw new ValidationError(
           `Insufficient inventory for product ${item.productId}`,
         );
@@ -180,7 +180,7 @@ async completeDelivery(id: number) {
 
       // Deduct inventory
       const newQuantity =
-        inventory.quantity.minus(item.quantity);
+        inventory.quantity - item.quantity;
 
       await this.inventoryRepository.update(
         inventory.id,
