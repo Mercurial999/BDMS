@@ -11,6 +11,8 @@ import { InventoryService } from "../src/features/inventory/inventory.service.js
 import { StockMovementService } from "../src/features/stock-movements/stock-movement.service.js";
 import { ValidationError } from "../src/shared/errors/index.js";
 
+const MAX_INTEGER = 2_147_483_647;
+
 const mocks = vi.hoisted(() => ({
   inventoryFindAll: vi.fn(),
   inventoryFindById: vi.fn(),
@@ -106,13 +108,43 @@ describe("Inventory input and stock ledger integrity", () => {
     ).toBe(false);
   });
 
-  it("allows only a whole-number minimum stock on inventory updates", () => {
+  it("allows only whole-number minimum stock within the Int32 range", () => {
     expect(
-      updateInventorySchema.safeParse({ minimumStock: 3 }).success
+      createInventorySchema.safeParse({
+        productId: 12,
+        minimumStock: MAX_INTEGER,
+      }).success
     ).toBe(true);
 
     expect(
-      updateInventorySchema.safeParse({ minimumStock: 1.5 }).success
+      createInventorySchema.safeParse({
+        productId: 12,
+        minimumStock: MAX_INTEGER + 1,
+      }).success
+    ).toBe(false);
+
+    expect(
+      updateInventorySchema.safeParse({
+        minimumStock: 3,
+      }).success
+    ).toBe(true);
+
+    expect(
+      updateInventorySchema.safeParse({
+        minimumStock: MAX_INTEGER,
+      }).success
+    ).toBe(true);
+
+    expect(
+      updateInventorySchema.safeParse({
+        minimumStock: MAX_INTEGER + 1,
+      }).success
+    ).toBe(false);
+
+    expect(
+      updateInventorySchema.safeParse({
+        minimumStock: 1.5,
+      }).success
     ).toBe(false);
 
     expect(
@@ -146,6 +178,27 @@ describe("Inventory input and stock ledger integrity", () => {
     expect(mocks.inventoryCreate).not.toHaveBeenCalled();
   });
 
+  it("rejects minimum stock above the Int32 limit in the service layer", async () => {
+    await expect(
+      inventoryService.createInventory({
+        productId: 12,
+        minimumStock: MAX_INTEGER + 1,
+      })
+    ).rejects.toBeInstanceOf(ValidationError);
+
+    expect(mocks.inventoryCreate).not.toHaveBeenCalled();
+  });
+
+  it("rejects updated minimum stock above the Int32 limit in the service layer", async () => {
+    await expect(
+      inventoryService.updateInventory(4, {
+        minimumStock: MAX_INTEGER + 1,
+      })
+    ).rejects.toBeInstanceOf(ValidationError);
+
+    expect(mocks.inventoryUpdate).not.toHaveBeenCalled();
+  });
+
   it("requires IN and OUT quantities to be positive whole numbers", () => {
     const base = {
       inventoryId: 4,
@@ -173,6 +226,26 @@ describe("Inventory input and stock ledger integrity", () => {
         ...base,
         type: "IN",
         quantity: 1.25,
+      }).success
+    ).toBe(false);
+  });
+
+  it("accepts the maximum Int32 movement quantity and rejects values above it", () => {
+    expect(
+      createStockMovementSchema.safeParse({
+        inventoryId: 4,
+        type: "IN",
+        reason: "PURCHASE",
+        quantity: MAX_INTEGER,
+      }).success
+    ).toBe(true);
+
+    expect(
+      createStockMovementSchema.safeParse({
+        inventoryId: 4,
+        type: "IN",
+        reason: "PURCHASE",
+        quantity: MAX_INTEGER + 1,
       }).success
     ).toBe(false);
   });
@@ -209,6 +282,40 @@ describe("Inventory input and stock ledger integrity", () => {
     ).rejects.toBeInstanceOf(ValidationError);
 
     expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
+  it("rejects movement quantities above the Int32 limit before starting a transaction", async () => {
+    await expect(
+      stockMovementService.createMovement({
+        inventoryId: 4,
+        type: "IN",
+        reason: "PURCHASE",
+        quantity: MAX_INTEGER + 1,
+      })
+    ).rejects.toBeInstanceOf(ValidationError);
+
+    expect(mocks.transaction).not.toHaveBeenCalled();
+    expect(mocks.movementCreate).not.toHaveBeenCalled();
+    expect(mocks.inventoryUpdate).not.toHaveBeenCalled();
+  });
+
+  it("rejects an IN movement that would exceed the Int32 inventory balance", async () => {
+    mocks.inventoryFindForUpdate.mockResolvedValue({
+      ...inventory,
+      quantity: MAX_INTEGER - 2,
+    });
+
+    await expect(
+      stockMovementService.createMovement({
+        inventoryId: 4,
+        type: "IN",
+        reason: "PURCHASE",
+        quantity: 3,
+      })
+    ).rejects.toBeInstanceOf(ValidationError);
+
+    expect(mocks.movementCreate).not.toHaveBeenCalled();
+    expect(mocks.inventoryUpdate).not.toHaveBeenCalled();
   });
 
   it("does not persist an OUT movement when stock is insufficient", async () => {

@@ -7,6 +7,8 @@ import {
 } from "../../shared/errors/index.js";
 import { prisma } from "../../database/prisma.js";
 
+const MAX_INTEGER = 2_147_483_647;
+
 type StockMovementType =
   | "IN"
   | "OUT"
@@ -31,6 +33,12 @@ export class StockMovementService {
     if (!Number.isInteger(data.quantity)) {
       throw new ValidationError(
         "Movement quantity must be a whole number."
+      );
+    }
+
+    if (data.quantity > MAX_INTEGER) {
+      throw new ValidationError(
+        "Movement quantity cannot exceed 2,147,483,647."
       );
     }
 
@@ -95,6 +103,12 @@ export class StockMovementService {
         } else {
           // ADJUSTMENT quantity is the absolute newly counted balance.
           newQuantity = data.quantity;
+        }
+
+        if (newQuantity > MAX_INTEGER) {
+          throw new ValidationError(
+            "Resulting inventory quantity cannot exceed 2,147,483,647."
+          );
         }
 
         const movement = await stockMovementRepository.create(

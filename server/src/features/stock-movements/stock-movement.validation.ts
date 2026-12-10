@@ -14,7 +14,8 @@ export const createStockMovementSchema = z
     quantity: z
       .number()
       .int("Movement quantity must be a whole number.")
-      .nonnegative("Movement quantity cannot be negative."),
+      .nonnegative("Movement quantity cannot be negative.")
+      .max(2_147_483_647, "Movement quantity cannot exceed 2,147,483,647."),
     reference: z.string().trim().optional(),
     notes: z.string().trim().optional(),
   })

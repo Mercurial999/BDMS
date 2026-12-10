@@ -59,9 +59,13 @@ export class InventoryService {
       throw new ValidationError("Product ID must be a positive integer.");
     }
 
-    if (!Number.isInteger(data.minimumStock) || data.minimumStock < 0) {
+    if (
+      !Number.isInteger(data.minimumStock) ||
+      data.minimumStock < 0 ||
+      data.minimumStock > 2_147_483_647
+    ) {
       throw new ValidationError(
-        "Minimum stock must be a nonnegative whole number."
+        "Minimum stock must be a whole number between 0 and 2,147,483,647."
       );
     }
 
@@ -102,10 +106,11 @@ export class InventoryService {
 
     if (
       !Number.isInteger(data.minimumStock) ||
-      data.minimumStock < 0
+      data.minimumStock < 0 ||
+      data.minimumStock > 2_147_483_647
     ) {
       throw new ValidationError(
-        "Minimum stock must be a nonnegative whole number."
+        "Minimum stock must be a whole number between 0 and 2,147,483,647."
       );
     }
 
