@@ -7,11 +7,11 @@ BEGIN
     SELECT 1
     FROM "inventory"
     WHERE "quantity" <> TRUNC("quantity")
-       OR "quantity" < -2147483648
+       OR "quantity" < 0
        OR "quantity" > 2147483647
   ) THEN
     RAISE EXCEPTION
-      'Cannot convert inventory.quantity to INTEGER: fractional or out-of-range values exist. No columns were changed.';
+      'Cannot convert inventory.quantity to INTEGER: negative, fractional, or out-of-range values exist. No columns were changed.';
   END IF;
 
   -- Check inventory.minimumStock.
@@ -19,11 +19,11 @@ BEGIN
     SELECT 1
     FROM "inventory"
     WHERE "minimumStock" <> TRUNC("minimumStock")
-       OR "minimumStock" < -2147483648
+       OR "minimumStock" < 0
        OR "minimumStock" > 2147483647
   ) THEN
     RAISE EXCEPTION
-      'Cannot convert inventory.minimumStock to INTEGER: fractional or out-of-range values exist. No columns were changed.';
+      'Cannot convert inventory.minimumStock to INTEGER: negative, fractional, or out-of-range values exist. No columns were changed.';
   END IF;
 
   -- Check stock_movements.quantity.
@@ -31,11 +31,11 @@ BEGIN
     SELECT 1
     FROM "stock_movements"
     WHERE "quantity" <> TRUNC("quantity")
-       OR "quantity" < -2147483648
+       OR "quantity" < 0
        OR "quantity" > 2147483647
   ) THEN
     RAISE EXCEPTION
-      'Cannot convert stock_movements.quantity to INTEGER: fractional or out-of-range values exist. No columns were changed.';
+      'Cannot convert stock_movements.quantity to INTEGER: negative, fractional, or out-of-range values exist. No columns were changed.';
   END IF;
 END;
 $$;
