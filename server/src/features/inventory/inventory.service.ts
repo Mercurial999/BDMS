@@ -30,8 +30,7 @@ export class InventoryService {
       throw new ValidationError("Invalid inventory ID.");
     }
 
-    const inventory =
-      await inventoryRepository.findById(id);
+    const inventory = await inventoryRepository.findById(id);
 
     if (!inventory) {
       throw new NotFoundError("Inventory not found.");
@@ -54,52 +53,36 @@ export class InventoryService {
 
   async createInventory(data: {
     productId: number;
-    quantity: number;
     minimumStock: number;
   }) {
-    // Business rule 1:
-    // Quantity cannot be negative.
-    if (data.quantity < 0) {
+    if (!Number.isInteger(data.productId) || data.productId <= 0) {
+      throw new ValidationError("Product ID must be a positive integer.");
+    }
+
+    if (
+      !Number.isInteger(data.minimumStock) ||
+      data.minimumStock < 0 ||
+      data.minimumStock > 2_147_483_647
+    ) {
       throw new ValidationError(
-        "Quantity cannot be negative."
+        "Minimum stock must be a whole number between 0 and 2,147,483,647."
       );
     }
 
-    // Business rule 2:
-    // Minimum stock cannot be negative.
-    if (data.minimumStock < 0) {
-      throw new ValidationError(
-        "Minimum stock cannot be negative."
-      );
-    }
-
-    // Business rule 3:
-    // Product must exist.
-    const product =
-      await productRepository.findById(
-        data.productId
-      );
+    const product = await productRepository.findById(data.productId);
 
     if (!product) {
-      throw new NotFoundError(
-        "Product not found."
-      );
+      throw new NotFoundError("Product not found.");
     }
 
-    // Business rule 4:
-    // Product must be active.
     if (product.status !== "ACTIVE") {
       throw new ConflictError(
         "Cannot create inventory for an inactive product."
       );
     }
 
-    // Business rule 5:
-    // Product can have only one inventory record.
     const existingInventory =
-      await inventoryRepository.findByProductId(
-        data.productId
-      );
+      await inventoryRepository.findByProductId(data.productId);
 
     if (existingInventory) {
       throw new ConflictError(
@@ -107,53 +90,40 @@ export class InventoryService {
       );
     }
 
+    // New inventory always starts at zero. Stock enters through an IN movement.
     return inventoryRepository.create(data);
   }
 
   async updateInventory(
     id: number,
     data: {
-      quantity?: number;
-      minimumStock?: number;
+      minimumStock: number;
     }
   ) {
     if (!Number.isInteger(id) || id <= 0) {
+      throw new ValidationError("Invalid inventory ID.");
+    }
+
+    if (
+      !Number.isInteger(data.minimumStock) ||
+      data.minimumStock < 0 ||
+      data.minimumStock > 2_147_483_647
+    ) {
       throw new ValidationError(
-        "Invalid inventory ID."
+        "Minimum stock must be a whole number between 0 and 2,147,483,647."
       );
     }
 
-    const inventory =
-      await inventoryRepository.findById(id);
+    const inventory = await inventoryRepository.findById(id);
 
     if (!inventory) {
-      throw new NotFoundError(
-        "Inventory not found."
-      );
+      throw new NotFoundError("Inventory not found.");
     }
 
-    if (
-      data.quantity !== undefined &&
-      data.quantity < 0
-    ) {
-      throw new ValidationError(
-        "Quantity cannot be negative."
-      );
-    }
-
-    if (
-      data.minimumStock !== undefined &&
-      data.minimumStock < 0
-    ) {
-      throw new ValidationError(
-        "Minimum stock cannot be negative."
-      );
-    }
-
-    return inventoryRepository.update(
-      id,
-      data
-    );
+    // Quantity is intentionally not accepted here; use a stock movement.
+    return inventoryRepository.update(id, {
+      minimumStock: data.minimumStock,
+    });
   }
 
   private getStockStatus(
@@ -172,5 +142,4 @@ export class InventoryService {
   }
 }
 
-export const inventoryService =
-  new InventoryService();
+export const inventoryService = new InventoryService();

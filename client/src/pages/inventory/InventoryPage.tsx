@@ -42,7 +42,7 @@ function InventoryPage() {
 
     setIsInitializing(true);
     try {
-      await createInventory({ productId, quantity: 0, minimumStock: stockThreshold });
+      await createInventory({ productId, minimumStock: stockThreshold });
       setMinimumStock("0");
       await load();
     } catch (requestError) {
