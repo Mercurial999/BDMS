@@ -1,5 +1,5 @@
 import { apiRequest } from "../lib/api";
-import type { Supplier, SupplierInput, SupplierStatus } from "../types/supplier.types";
+import type { Supplier, SupplierInput, SupplierStatus, SupplierUpdateInput } from "../types/supplier.types";
 
 interface SuppliersResponse {
   success: boolean;
@@ -27,7 +27,7 @@ export async function createSupplier(input: SupplierInput): Promise<Supplier> {
 
 export async function updateSupplier(
   id: number,
-  input: Partial<SupplierInput>,
+  input: SupplierUpdateInput,
 ): Promise<Supplier> {
   const response = await apiRequest<SupplierResponse>(`/suppliers/${id}`, {
     method: "PUT",
