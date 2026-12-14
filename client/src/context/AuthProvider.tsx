@@ -22,35 +22,38 @@ interface AuthProviderProps {
   children: ReactNode;
 }
 
+interface PermissionState {
+  token: string | null;
+  permissions: string[];
+}
+
 export function AuthProvider({ children }: AuthProviderProps) {
   const [token, setAuthToken] = useState<string | null>(() => getToken());
 
   const [user, setUser] = useState<AuthUser | null>(() =>
     getStoredUser<AuthUser>(),
   );
-  const [permissions, setPermissions] = useState<string[]>([]);
+  const [permissionState, setPermissionState] = useState<PermissionState>({
+    token: null,
+    permissions: [],
+  });
 
   useEffect(() => {
-    let isCurrent = true;
-
     if (!token) {
-      setPermissions([]);
-      return () => {
-        isCurrent = false;
-      };
+      return;
     }
 
-    setPermissions([]);
+    let isCurrent = true;
 
     void getPermissions()
       .then((nextPermissions) => {
         if (isCurrent) {
-          setPermissions(nextPermissions);
+          setPermissionState({ token, permissions: nextPermissions });
         }
       })
       .catch(() => {
         if (isCurrent) {
-          setPermissions([]);
+          setPermissionState({ token, permissions: [] });
         }
       });
 
@@ -72,13 +75,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     setAuthToken(null);
     setUser(null);
-    setPermissions([]);
   }
 
   const isAuthenticated = Boolean(token);
 
-  const value = useMemo(
-    () => ({
+  const value = useMemo(() => {
+    const permissions =
+      permissionState.token === token ? permissionState.permissions : [];
+
+    return {
       user,
       token,
       isAuthenticated,
@@ -86,9 +91,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
       logout,
       permissions,
       hasPermission: (permission: string) => permissions.includes(permission),
-    }),
-    [user, token, isAuthenticated, permissions],
-  );
+    };
+  }, [user, token, isAuthenticated, permissionState]);
 
   return (
     <AuthContext.Provider value={value}>

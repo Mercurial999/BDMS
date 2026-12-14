@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import PageHeader from "../../components/common/PageHeader";
 import StatusBadge from "../../components/common/StatusBadge";
@@ -39,26 +39,40 @@ function SuppliersPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
 
-  async function load(): Promise<void> {
-    setIsLoading(true);
-    try {
-      setSuppliers(await getSuppliers(filter === "ALL" ? undefined : filter));
-      setError(null);
-    } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : "Unable to load suppliers.");
-    } finally {
-      setIsLoading(false);
-    }
-  }
+  const load = useCallback(
+    () => getSuppliers(filter === "ALL" ? undefined : filter),
+    [filter],
+  );
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
-    if (canRead) {
-      void load();
-    } else {
-      setIsLoading(false);
+    if (!canRead) return;
+
+    let isCurrent = true;
+
+    async function fetchSuppliers(): Promise<void> {
+      try {
+        const nextSuppliers = await load();
+        if (isCurrent) {
+          setSuppliers(nextSuppliers);
+          setError(null);
+        }
+      } catch (requestError) {
+        if (isCurrent) {
+          setError(requestError instanceof Error ? requestError.message : "Unable to load suppliers.");
+        }
+      } finally {
+        if (isCurrent) {
+          setIsLoading(false);
+        }
+      }
     }
-  }, [filter, canRead]);
+
+    void fetchSuppliers();
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [canRead, load]);
 
   function startEdit(supplier: Supplier): void {
     setEditingId(supplier.id);
@@ -98,11 +112,25 @@ function SuppliersPage() {
       } else {
         await createSupplier(input);
       }
-      cancelEdit();
-      await load();
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Unable to save supplier.");
+      setIsSaving(false);
+      return;
+    }
+
+    cancelEdit();
+    setIsLoading(true);
+    try {
+      setSuppliers(await load());
+      setError(null);
+    } catch (refreshError) {
+      setError(
+        refreshError instanceof Error
+          ? `Supplier saved, but the list could not be refreshed: ${refreshError.message}`
+          : "Supplier saved, but the list could not be refreshed.",
+      );
     } finally {
+      setIsLoading(false);
       setIsSaving(false);
     }
   }
@@ -113,9 +141,23 @@ function SuppliersPage() {
 
     try {
       await deactivateSupplier(supplier.id);
-      await load();
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Unable to deactivate supplier.");
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      setSuppliers(await load());
+      setError(null);
+    } catch (refreshError) {
+      setError(
+        refreshError instanceof Error
+          ? `Supplier deactivated, but the list could not be refreshed: ${refreshError.message}`
+          : "Supplier deactivated, but the list could not be refreshed.",
+      );
+    } finally {
+      setIsLoading(false);
     }
   }
 
@@ -159,7 +201,10 @@ function SuppliersPage() {
               <select
                 className="rounded border border-stone-300 bg-white px-3 py-2"
                 value={filter}
-                onChange={(event) => setFilter(event.target.value as "ALL" | SupplierStatus)}
+                onChange={(event) => {
+                  setIsLoading(true);
+                  setFilter(event.target.value as "ALL" | SupplierStatus);
+                }}
               >
                 <option value="ALL">All</option>
                 <option value="ACTIVE">Active</option>
