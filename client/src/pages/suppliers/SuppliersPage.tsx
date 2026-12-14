@@ -11,12 +11,17 @@ import {
 } from "../../services/supplierService";
 import type { Supplier, SupplierInput, SupplierStatus } from "../../types/supplier.types";
 
-const emptyForm: SupplierInput = {
+type SupplierForm = SupplierInput & {
+  status: SupplierStatus;
+};
+
+const emptyForm: SupplierForm = {
   name: "",
   contactPerson: "",
   phone: "",
   address: "",
   notes: "",
+  status: "ACTIVE",
 };
 
 function SuppliersPage() {
@@ -27,7 +32,7 @@ function SuppliersPage() {
   const canDeactivate = hasPermission("suppliers.delete");
 
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
-  const [form, setForm] = useState<SupplierInput>(emptyForm);
+  const [form, setForm] = useState<SupplierForm>(emptyForm);
   const [filter, setFilter] = useState<"ALL" | SupplierStatus>("ALL");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -63,6 +68,7 @@ function SuppliersPage() {
       phone: supplier.phone ?? "",
       address: supplier.address ?? "",
       notes: supplier.notes ?? "",
+      status: supplier.status,
     });
     setError(null);
   }
@@ -88,7 +94,7 @@ function SuppliersPage() {
 
     try {
       if (editingId !== null) {
-        await updateSupplier(editingId, input);
+        await updateSupplier(editingId, { ...input, status: form.status });
       } else {
         await createSupplier(input);
       }
@@ -258,6 +264,19 @@ function SuppliersPage() {
                 onChange={(event) => setForm({ ...form, notes: event.target.value })}
               />
             </label>
+            {editingId !== null && (
+              <label className="block space-y-1 text-sm font-medium text-stone-700">
+                Supplier status
+                <select
+                  className="w-full rounded border border-stone-300 bg-white px-3 py-2"
+                  value={form.status}
+                  onChange={(event) => setForm({ ...form, status: event.target.value as SupplierStatus })}
+                >
+                  <option value="ACTIVE">Active</option>
+                  <option value="INACTIVE">Inactive</option>
+                </select>
+              </label>
+            )}
 
             <div className="flex flex-wrap gap-2">
               <button
