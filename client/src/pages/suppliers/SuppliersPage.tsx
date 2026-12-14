@@ -112,17 +112,25 @@ function SuppliersPage() {
       } else {
         await createSupplier(input);
       }
-      cancelEdit();
-      setIsLoading(true);
-      try {
-        setSuppliers(await load());
-        setError(null);
-      } finally {
-        setIsLoading(false);
-      }
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Unable to save supplier.");
+      setIsSaving(false);
+      return;
+    }
+
+    cancelEdit();
+    setIsLoading(true);
+    try {
+      setSuppliers(await load());
+      setError(null);
+    } catch (refreshError) {
+      setError(
+        refreshError instanceof Error
+          ? `Supplier saved, but the list could not be refreshed: ${refreshError.message}`
+          : "Supplier saved, but the list could not be refreshed.",
+      );
     } finally {
+      setIsLoading(false);
       setIsSaving(false);
     }
   }
@@ -133,15 +141,23 @@ function SuppliersPage() {
 
     try {
       await deactivateSupplier(supplier.id);
-      setIsLoading(true);
-      try {
-        setSuppliers(await load());
-        setError(null);
-      } finally {
-        setIsLoading(false);
-      }
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Unable to deactivate supplier.");
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      setSuppliers(await load());
+      setError(null);
+    } catch (refreshError) {
+      setError(
+        refreshError instanceof Error
+          ? `Supplier deactivated, but the list could not be refreshed: ${refreshError.message}`
+          : "Supplier deactivated, but the list could not be refreshed.",
+      );
+    } finally {
+      setIsLoading(false);
     }
   }
 
