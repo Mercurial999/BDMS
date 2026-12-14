@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import PageHeader from "../../components/common/PageHeader";
 import StatusBadge from "../../components/common/StatusBadge";
@@ -39,8 +39,7 @@ function SuppliersPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
 
-  async function load(): Promise<void> {
-    setIsLoading(true);
+  const load = useCallback(async (): Promise<void> => {
     try {
       setSuppliers(await getSuppliers(filter === "ALL" ? undefined : filter));
       setError(null);
@@ -49,16 +48,13 @@ function SuppliersPage() {
     } finally {
       setIsLoading(false);
     }
-  }
+  }, [filter]);
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
     if (canRead) {
       void load();
-    } else {
-      setIsLoading(false);
     }
-  }, [filter, canRead]);
+  }, [canRead, load]);
 
   function startEdit(supplier: Supplier): void {
     setEditingId(supplier.id);
@@ -99,6 +95,7 @@ function SuppliersPage() {
         await createSupplier(input);
       }
       cancelEdit();
+      setIsLoading(true);
       await load();
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Unable to save supplier.");
@@ -113,6 +110,7 @@ function SuppliersPage() {
 
     try {
       await deactivateSupplier(supplier.id);
+      setIsLoading(true);
       await load();
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Unable to deactivate supplier.");
@@ -159,7 +157,10 @@ function SuppliersPage() {
               <select
                 className="rounded border border-stone-300 bg-white px-3 py-2"
                 value={filter}
-                onChange={(event) => setFilter(event.target.value as "ALL" | SupplierStatus)}
+                onChange={(event) => {
+                  setIsLoading(true);
+                  setFilter(event.target.value as "ALL" | SupplierStatus);
+                }}
               >
                 <option value="ALL">All</option>
                 <option value="ACTIVE">Active</option>
