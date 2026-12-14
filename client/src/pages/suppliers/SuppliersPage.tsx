@@ -21,6 +21,7 @@ const emptyForm: SupplierInput = {
 
 function SuppliersPage() {
   const { hasPermission } = useAuth();
+  const canRead = hasPermission("suppliers.read");
   const canCreate = hasPermission("suppliers.create");
   const canUpdate = hasPermission("suppliers.update");
   const canDeactivate = hasPermission("suppliers.delete");
@@ -46,7 +47,13 @@ function SuppliersPage() {
   }
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { void load(); }, [filter]);
+  useEffect(() => {
+    if (canRead) {
+      void load();
+    } else {
+      setIsLoading(false);
+    }
+  }, [filter, canRead]);
 
   function startEdit(supplier: Supplier): void {
     setEditingId(supplier.id);
@@ -107,6 +114,21 @@ function SuppliersPage() {
   }
 
   const showForm = editingId !== null ? canUpdate : canCreate;
+
+  if (!canRead) {
+    return (
+      <section className="space-y-6">
+        <PageHeader
+          eyebrow="Partners"
+          title="Suppliers"
+          description="Maintain supplier contact details and active status."
+        />
+        <p role="alert" className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          You do not have permission to view suppliers.
+        </p>
+      </section>
+    );
+  }
 
   return (
     <section className="space-y-6">
