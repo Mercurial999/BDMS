@@ -114,9 +114,12 @@ function SuppliersPage() {
       }
       cancelEdit();
       setIsLoading(true);
-      setSuppliers(await load());
-      setError(null);
-      setIsLoading(false);
+      try {
+        setSuppliers(await load());
+        setError(null);
+      } finally {
+        setIsLoading(false);
+      }
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Unable to save supplier.");
     } finally {
@@ -131,9 +134,12 @@ function SuppliersPage() {
     try {
       await deactivateSupplier(supplier.id);
       setIsLoading(true);
-      setSuppliers(await load());
-      setError(null);
-      setIsLoading(false);
+      try {
+        setSuppliers(await load());
+        setError(null);
+      } finally {
+        setIsLoading(false);
+      }
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Unable to deactivate supplier.");
     }
