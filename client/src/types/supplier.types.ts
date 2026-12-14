@@ -19,3 +19,7 @@ export interface SupplierInput {
   address?: string;
   notes?: string;
 }
+
+export interface SupplierUpdateInput extends Partial<SupplierInput> {
+  status?: SupplierStatus;
+}
