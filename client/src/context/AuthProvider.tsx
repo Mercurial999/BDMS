@@ -77,12 +77,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setUser(null);
   }
 
-  const permissions =
-    permissionState.token === token ? permissionState.permissions : [];
   const isAuthenticated = Boolean(token);
 
-  const value = useMemo(
-    () => ({
+  const value = useMemo(() => {
+    const permissions =
+      permissionState.token === token ? permissionState.permissions : [];
+
+    return {
       user,
       token,
       isAuthenticated,
@@ -90,9 +91,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
       logout,
       permissions,
       hasPermission: (permission: string) => permissions.includes(permission),
-    }),
-    [user, token, isAuthenticated, permissions],
-  );
+    };
+  }, [user, token, isAuthenticated, permissionState]);
 
   return (
     <AuthContext.Provider value={value}>
