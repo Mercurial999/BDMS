@@ -12,6 +12,7 @@ import ReportsPage from "../pages/reports/ReportsPage";
 import RolesPage from "../pages/roles/RolesPage";
 import UsersPage from "../pages/users/UsersPage";
 import ProductsPage from "../pages/products/ProductsPage";
+import SuppliersPage from "../pages/suppliers/SuppliersPage";
 import SalesPage from "../pages/sales/SalesPage";
 
 import ProtectedRoutes from "./ProtectedRoutes";
@@ -31,6 +32,7 @@ function AppRoutes() {
             <Route path="users" element={<UsersPage />} />
             <Route path="roles" element={<RolesPage />} />
             <Route path="products" element={<ProductsPage />} />
+            <Route path="suppliers" element={<SuppliersPage />} />
             <Route path="inventory" element={<InventoryPage />} />
             <Route path="customers" element={<CustomersPage />} />
             <Route path="orders" element={<OrdersPage />} />
