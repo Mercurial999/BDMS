@@ -39,21 +39,39 @@ function SuppliersPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
 
-  const load = useCallback(async (): Promise<void> => {
-    try {
-      setSuppliers(await getSuppliers(filter === "ALL" ? undefined : filter));
-      setError(null);
-    } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : "Unable to load suppliers.");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [filter]);
+  const load = useCallback(
+    () => getSuppliers(filter === "ALL" ? undefined : filter),
+    [filter],
+  );
 
   useEffect(() => {
-    if (canRead) {
-      void load();
+    if (!canRead) return;
+
+    let isCurrent = true;
+
+    async function fetchSuppliers(): Promise<void> {
+      try {
+        const nextSuppliers = await load();
+        if (isCurrent) {
+          setSuppliers(nextSuppliers);
+          setError(null);
+        }
+      } catch (requestError) {
+        if (isCurrent) {
+          setError(requestError instanceof Error ? requestError.message : "Unable to load suppliers.");
+        }
+      } finally {
+        if (isCurrent) {
+          setIsLoading(false);
+        }
+      }
     }
+
+    void fetchSuppliers();
+
+    return () => {
+      isCurrent = false;
+    };
   }, [canRead, load]);
 
   function startEdit(supplier: Supplier): void {
@@ -96,7 +114,9 @@ function SuppliersPage() {
       }
       cancelEdit();
       setIsLoading(true);
-      await load();
+      setSuppliers(await load());
+      setError(null);
+      setIsLoading(false);
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Unable to save supplier.");
     } finally {
@@ -111,7 +131,9 @@ function SuppliersPage() {
     try {
       await deactivateSupplier(supplier.id);
       setIsLoading(true);
-      await load();
+      setSuppliers(await load());
+      setError(null);
+      setIsLoading(false);
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Unable to deactivate supplier.");
     }
