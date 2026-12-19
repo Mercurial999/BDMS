@@ -111,6 +111,24 @@ const permissions = [
     description: "Delete suppliers",
   },
 
+  // Purchase Orders
+  {
+    name: "purchase-orders.read",
+    description: "View purchase orders and receipts",
+  },
+  {
+    name: "purchase-orders.create",
+    description: "Create purchase orders",
+  },
+  {
+    name: "purchase-orders.update",
+    description: "Update and confirm purchase orders",
+  },
+  {
+    name: "purchase-orders.receive",
+    description: "Receive purchase order stock",
+  },
+
   // Customers
   {
     name: "customers.read",
