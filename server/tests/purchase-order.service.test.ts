@@ -137,6 +137,7 @@ describe("PurchaseOrderService", () => {
   });
 
   it("updates draft details but rejects edits after confirmation", async () => {
+    mocks.queryRaw.mockResolvedValueOnce([{ status: "DRAFT" }]);
     mocks.purchaseOrderFindUnique.mockResolvedValueOnce({
       ...order,
       status: "DRAFT",
@@ -176,6 +177,9 @@ describe("PurchaseOrderService", () => {
   });
 
   it("posts a partial receipt, increases inventory, and records an IN/PURCHASE movement", async () => {
+    mocks.queryRaw
+      .mockResolvedValueOnce([{ status: "ORDERED" }])
+      .mockResolvedValueOnce([{ id: inventory.id, quantity: inventory.quantity }]);
     mocks.purchaseOrderFindUnique.mockResolvedValueOnce({
       ...order,
       items: [{ ...orderItem }],
