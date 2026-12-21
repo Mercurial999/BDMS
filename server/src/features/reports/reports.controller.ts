@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { reportsService } from "./reports.service.js";
+import { purchaseReportsService } from "./purchase-reports.service.js";
 
 export class ReportsController {
   private reportsService = reportsService;
@@ -124,6 +125,37 @@ async getDeliveryReport(req: Request, res: Response) {
     data: deliveries,
   });
 }
+
+  async getPurchaseOrderReport(req: Request, res: Response) {
+    const data = await purchaseReportsService.getPurchaseOrders({
+      from: typeof req.query.from === "string" ? req.query.from : undefined,
+      to: typeof req.query.to === "string" ? req.query.to : undefined,
+      supplierId: typeof req.query.supplierId === "string" ? req.query.supplierId : undefined,
+      productId: typeof req.query.productId === "string" ? req.query.productId : undefined,
+      status: typeof req.query.status === "string" ? req.query.status : undefined,
+    });
+    return res.status(200).json({ success: true, data });
+  }
+
+  async getStockInReport(req: Request, res: Response) {
+    const data = await purchaseReportsService.getStockIn({
+      from: typeof req.query.from === "string" ? req.query.from : undefined,
+      to: typeof req.query.to === "string" ? req.query.to : undefined,
+      supplierId: typeof req.query.supplierId === "string" ? req.query.supplierId : undefined,
+      productId: typeof req.query.productId === "string" ? req.query.productId : undefined,
+    });
+    return res.status(200).json({ success: true, data });
+  }
+
+  async getSupplierPurchaseReport(req: Request, res: Response) {
+    const data = await purchaseReportsService.getSupplierPurchases({
+      from: typeof req.query.from === "string" ? req.query.from : undefined,
+      to: typeof req.query.to === "string" ? req.query.to : undefined,
+      supplierId: typeof req.query.supplierId === "string" ? req.query.supplierId : undefined,
+      productId: typeof req.query.productId === "string" ? req.query.productId : undefined,
+    });
+    return res.status(200).json({ success: true, data });
+  }
 
 }
 
