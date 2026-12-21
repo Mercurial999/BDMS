@@ -87,8 +87,8 @@ function downloadCsv(report: ReportKey, data: ReportData, dates: ReportDateRange
     csvRows.push(["Received date", "Receipt", "Purchase order", "Supplier", "Product", "Quantity", "Unit cost", "Total cost", "Reference"]);
     for (const row of data as StockInReport[]) csvRows.push([row.receivedAt, row.receiptNumber, row.purchaseOrderNumber, row.supplier, row.product, row.quantity, row.unitCost, row.totalCost, row.reference]);
   } else if (report === "supplierPurchases") {
-    csvRows.push(["Supplier", "Receipts", "Quantity received", "Purchase total", "Last received"]);
-    for (const row of data as SupplierPurchaseReport[]) csvRows.push([row.supplier, row.receiptCount, row.totalQuantityReceived, row.totalPurchaseCost, row.lastReceivedAt]);
+    csvRows.push(["Supplier", "Product", "Unit", "Receipts", "Quantity received", "Purchase total", "Last received"]);
+    for (const row of data as SupplierPurchaseReport[]) csvRows.push([row.supplier, row.product, row.unit, row.receiptCount, row.totalQuantityReceived, row.totalPurchaseCost, row.lastReceivedAt]);
   } else if (report === "movements") {
     csvRows.push(["Date", "Product", "Type", "Reason", "Quantity", "Reference", "Notes"]);
     for (const row of data as StockMovementReport[]) csvRows.push([row.createdAt, row.product, row.type, row.reason, `${row.quantity} ${row.unit}`, row.reference, row.notes]);
@@ -234,7 +234,7 @@ function ReportContent({ report, data }: { report: ReportKey; data: ReportData }
   }
   if (report === "supplierPurchases") {
     const rows = data as SupplierPurchaseReport[];
-    return rows.length ? <ReportTable headers={<><th className="p-4">Supplier</th><th className="p-4">Product</th><th className="p-4">Receipts</th><th className="p-4">Quantity received</th><th className="p-4">Purchase total</th><th className="p-4">Last received</th></>} rows={rows.map((row) => <tr className="border-b border-stone-100" key={row.supplierId}><td className="p-4 font-medium">{row.supplier}</td><td className="p-4">{row.product}</td><td className="p-4">{row.receiptCount}</td><td className="p-4">{row.totalQuantityReceived} {row.unit}</td><td className="p-4">{peso.format(row.totalPurchaseCost)}</td><td className="p-4">{formatDate(row.lastReceivedAt)}</td></tr>)} /> : <EmptyReport />;
+    return rows.length ? <ReportTable headers={<><th className="p-4">Supplier</th><th className="p-4">Product</th><th className="p-4">Receipts</th><th className="p-4">Quantity received</th><th className="p-4">Purchase total</th><th className="p-4">Last received</th></>} rows={rows.map((row) => <tr className="border-b border-stone-100" key={row.supplierId + "-" + row.productId}><td className="p-4 font-medium">{row.supplier}</td><td className="p-4">{row.product}</td><td className="p-4">{row.receiptCount}</td><td className="p-4">{row.totalQuantityReceived} {row.unit}</td><td className="p-4">{peso.format(row.totalPurchaseCost)}</td><td className="p-4">{formatDate(row.lastReceivedAt)}</td></tr>)} /> : <EmptyReport />;
   }
   if (report === "movements") {
     const rows = data as StockMovementReport[];
