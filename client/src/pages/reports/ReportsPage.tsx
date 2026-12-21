@@ -234,7 +234,7 @@ function ReportContent({ report, data }: { report: ReportKey; data: ReportData }
   }
   if (report === "supplierPurchases") {
     const rows = data as SupplierPurchaseReport[];
-    return rows.length ? <ReportTable headers={<><th className="p-4">Supplier</th><th className="p-4">Receipts</th><th className="p-4">Quantity received</th><th className="p-4">Purchase total</th><th className="p-4">Last received</th></>} rows={rows.map((row) => <tr className="border-b border-stone-100" key={row.supplierId}><td className="p-4 font-medium">{row.supplier}</td><td className="p-4">{row.receiptCount}</td><td className="p-4">{row.totalQuantityReceived}</td><td className="p-4">{peso.format(row.totalPurchaseCost)}</td><td className="p-4">{formatDate(row.lastReceivedAt)}</td></tr>)} /> : <EmptyReport />;
+    return rows.length ? <ReportTable headers={<><th className="p-4">Supplier</th><th className="p-4">Product</th><th className="p-4">Receipts</th><th className="p-4">Quantity received</th><th className="p-4">Purchase total</th><th className="p-4">Last received</th></>} rows={rows.map((row) => <tr className="border-b border-stone-100" key={row.supplierId}><td className="p-4 font-medium">{row.supplier}</td><td className="p-4">{row.product}</td><td className="p-4">{row.receiptCount}</td><td className="p-4">{row.totalQuantityReceived} {row.unit}</td><td className="p-4">{peso.format(row.totalPurchaseCost)}</td><td className="p-4">{formatDate(row.lastReceivedAt)}</td></tr>)} /> : <EmptyReport />;
   }
   if (report === "movements") {
     const rows = data as StockMovementReport[];
