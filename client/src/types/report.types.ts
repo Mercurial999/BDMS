@@ -102,6 +102,9 @@ export interface StockInReport {
 export interface SupplierPurchaseReport {
   supplier: string;
   supplierId: number;
+  product: string;
+  productId: number;
+  unit: string;
   receiptCount: number;
   totalQuantityReceived: number;
   totalPurchaseCost: number;
