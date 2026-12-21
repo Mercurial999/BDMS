@@ -47,11 +47,12 @@ function PurchaseOrdersPage() {
   }, [statusFilter, supplierFilter]);
 
   useEffect(() => {
+    if (!canRead) return;
     let current = true;
     void load().catch((e: unknown) => { if (current) setError(e instanceof Error ? e.message : "Unable to load purchase orders."); })
       .finally(() => { if (current) setLoading(false); });
     return () => { current = false; };
-  }, [load]);
+  }, [canRead, load]);
 
   async function refreshSelected(id: number) {
     const order = await getPurchaseOrder(id);
