@@ -94,6 +94,6 @@ export class PurchaseReportsService {
       lastReceivedAt: row.lastReceivedAt,
     })).sort((a, b) => b.totalPurchaseCost - a.totalPurchaseCost);
   }
-}}
+}
 
 export const purchaseReportsService = new PurchaseReportsService();
