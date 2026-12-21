@@ -70,24 +70,30 @@ export class PurchaseReportsService {
 
   async getSupplierPurchases(filters: PurchaseFilters) {
     const rows = await this.getStockIn(filters);
-    const grouped = new Map<number, { supplier: string; supplierId: number; receiptCount: Set<string>; totalQuantityReceived: number; totalPurchaseCost: number; lastReceivedAt: Date }>();
+    const grouped = new Map<string, {
+      supplier: string; supplierId: number; product: string; productId: number; unit: string;
+      receiptCount: Set<string>; totalQuantityReceived: number; totalPurchaseCost: number; lastReceivedAt: Date;
+    }>();
     for (const row of rows) {
-      const current = grouped.get(row.supplierId) ?? {
-        supplier: row.supplier, supplierId: row.supplierId, receiptCount: new Set<string>(),
+      const key = row.supplierId + ":" + row.productId;
+      const current = grouped.get(key) ?? {
+        supplier: row.supplier, supplierId: row.supplierId, product: row.product,
+        productId: row.productId, unit: row.unit, receiptCount: new Set<string>(),
         totalQuantityReceived: 0, totalPurchaseCost: 0, lastReceivedAt: row.receivedAt,
       };
       current.receiptCount.add(row.receiptNumber);
       current.totalQuantityReceived += row.quantity;
       current.totalPurchaseCost += row.totalCost;
       if (row.receivedAt > current.lastReceivedAt) current.lastReceivedAt = row.receivedAt;
-      grouped.set(row.supplierId, current);
+      grouped.set(key, current);
     }
     return Array.from(grouped.values()).map((row) => ({
-      supplier: row.supplier, supplierId: row.supplierId,
-      receiptCount: row.receiptCount.size, totalQuantityReceived: row.totalQuantityReceived,
-      totalPurchaseCost: row.totalPurchaseCost, lastReceivedAt: row.lastReceivedAt,
+      supplier: row.supplier, supplierId: row.supplierId, product: row.product,
+      productId: row.productId, unit: row.unit, receiptCount: row.receiptCount.size,
+      totalQuantityReceived: row.totalQuantityReceived, totalPurchaseCost: row.totalPurchaseCost,
+      lastReceivedAt: row.lastReceivedAt,
     })).sort((a, b) => b.totalPurchaseCost - a.totalPurchaseCost);
   }
-}
+}}
 
 export const purchaseReportsService = new PurchaseReportsService();
