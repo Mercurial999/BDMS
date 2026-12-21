@@ -144,7 +144,11 @@ function ReportsPage() {
         setProducts(productRows.filter((product) => product.status === "ACTIVE"));
       }
     }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
 
+  useEffect(() => {
+    let active = true;
     const request = selectedReport === "summary" ? getSalesReportSummary(appliedDates)
       : selectedReport === "details" ? getSalesDetails(appliedDates)
         : selectedReport === "products" ? getProductSales(appliedDates)
@@ -174,7 +178,6 @@ function ReportsPage() {
     setFilterError(null);
     setAppliedDates({ from: from || undefined, to: to || undefined });
     setAppliedPurchaseFilters({ supplierId: supplierFilter ? Number(supplierFilter) : undefined, productId: productFilter ? Number(productFilter) : undefined, status: selectedReport === "purchaseOrders" ? statusFilter || undefined : undefined });
-    setAppliedPurchaseFilters({ supplierId: supplierFilter ? Number(supplierFilter) : undefined, productId: productFilter ? Number(productFilter) : undefined, status: selectedReport === "purchaseOrders" ? statusFilter || undefined : undefined });
   }
 
   const loading = reportState?.key !== requestKey;
@@ -183,7 +186,7 @@ function ReportsPage() {
 
   return (
     <section className="space-y-6">
-      <PageHeader eyebrow="Analysis" title="Reports" description="Sales, inventory, stock movement, and delivery reports from the backend." />
+      <PageHeader eyebrow="Analysis" title="Reports" description="Sales, inventory, stock movements, deliveries, purchase orders, and supplier receipts." />
       <div className="flex flex-wrap items-center justify-between gap-3" role="tablist" aria-label="Report types">
         <div className="flex flex-wrap gap-2">
         {reportTabs.map((tab) => <button className={`rounded-md border px-3 py-2 text-sm ${selectedReport === tab.key ? "border-amber-700 bg-amber-700 text-white" : "border-stone-300 bg-white text-stone-700 hover:bg-stone-50"}`} key={tab.key} onClick={() => setSelectedReport(tab.key)} role="tab" aria-selected={selectedReport === tab.key} type="button">{tab.label}</button>)}
@@ -191,7 +194,6 @@ function ReportsPage() {
         {data && !loading && !error ? <div className="flex gap-2"><button className="rounded-md border border-amber-700 bg-white px-3 py-2 text-sm font-semibold text-amber-800 hover:bg-amber-50" onClick={() => downloadCsv(selectedReport, data, appliedDates)} type="button">Export CSV</button><button className="rounded-md bg-amber-700 px-3 py-2 text-sm font-semibold text-white hover:bg-amber-800" onClick={printReport} type="button">Export PDF</button></div> : null}
       </div>
       {activeTab?.dates ? <form className="surface flex flex-wrap items-end gap-3 p-4" onSubmit={applyFilter}><label className="grid gap-1 text-sm text-stone-600">From<input className="rounded-md border border-stone-300 px-3 py-2 text-stone-900" type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label><label className="grid gap-1 text-sm text-stone-600">To<input className="rounded-md border border-stone-300 px-3 py-2 text-stone-900" type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label><button className="rounded-md bg-amber-700 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-800" type="submit">Apply filter</button></form> : null}
-      {["purchaseOrders", "stockIn", "supplierPurchases"].includes(selectedReport) ? <div className="surface flex flex-wrap items-end gap-3 p-4"><label className="grid gap-1 text-sm text-stone-600">Supplier<select className="rounded-md border border-stone-300 px-3 py-2" value={supplierFilter} onChange={(event) => setSupplierFilter(event.target.value)}><option value="">All suppliers</option>{suppliers.map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}</select></label><label className="grid gap-1 text-sm text-stone-600">Product<select className="rounded-md border border-stone-300 px-3 py-2" value={productFilter} onChange={(event) => setProductFilter(event.target.value)}><option value="">All products</option>{products.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}</select></label>{selectedReport === "purchaseOrders" ? <label className="grid gap-1 text-sm text-stone-600">Status<select className="rounded-md border border-stone-300 px-3 py-2" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="">All statuses</option>{["DRAFT", "ORDERED", "PARTIALLY_RECEIVED", "RECEIVED", "CANCELLED"].map((status) => <option key={status} value={status}>{status.replaceAll("_", " ")}</option>)}</select></label> : null}<button className="rounded-md bg-amber-700 px-4 py-2 text-sm font-semibold text-white" type="button" onClick={() => setAppliedPurchaseFilters({ supplierId: supplierFilter ? Number(supplierFilter) : undefined, productId: productFilter ? Number(productFilter) : undefined, status: selectedReport === "purchaseOrders" ? statusFilter || undefined : undefined })}>Apply filters</button></div> : null}
       {["purchaseOrders", "stockIn", "supplierPurchases"].includes(selectedReport) ? <div className="surface flex flex-wrap items-end gap-3 p-4">
         <label className="grid gap-1 text-sm text-stone-600">Supplier<select className="rounded-md border border-stone-300 px-3 py-2" value={supplierFilter} onChange={(event) => setSupplierFilter(event.target.value)}><option value="">All suppliers</option>{suppliers.map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}</select></label>
         <label className="grid gap-1 text-sm text-stone-600">Product<select className="rounded-md border border-stone-300 px-3 py-2" value={productFilter} onChange={(event) => setProductFilter(event.target.value)}><option value="">All products</option>{products.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}</select></label>
