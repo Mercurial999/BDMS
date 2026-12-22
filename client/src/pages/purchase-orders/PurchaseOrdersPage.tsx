@@ -49,10 +49,25 @@ function PurchaseOrdersPage() {
   useEffect(() => {
     if (!canRead) return;
     let current = true;
-    void load().catch((e: unknown) => { if (current) setError(e instanceof Error ? e.message : "Unable to load purchase orders."); })
-      .finally(() => { if (current) setLoading(false); });
+    async function fetchOrders() {
+      try {
+        const [nextOrders, nextSuppliers, nextProducts] = await Promise.all([
+          getPurchaseOrders({ status: statusFilter || undefined, supplierId: supplierFilter ? Number(supplierFilter) : undefined }),
+          getSuppliers("ACTIVE"), getProducts(),
+        ]);
+        if (!current) return;
+        setOrders(nextOrders);
+        setSuppliers(nextSuppliers);
+        setProducts(nextProducts.filter((product) => product.status === "ACTIVE"));
+      } catch (e: unknown) {
+        if (current) setError(e instanceof Error ? e.message : "Unable to load purchase orders.");
+      } finally {
+        if (current) setLoading(false);
+      }
+    }
+    void fetchOrders();
     return () => { current = false; };
-  }, [canRead, load]);
+  }, [canRead, statusFilter, supplierFilter]);
 
   async function refreshSelected(id: number) {
     const order = await getPurchaseOrder(id);
