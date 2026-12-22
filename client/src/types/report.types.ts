@@ -69,3 +69,44 @@ export interface DeliveryReport {
   items: SalesReportItem[];
   total: number;
 }
+export interface PurchaseOrderReport {
+  id: number;
+  poNumber: string;
+  supplier: string;
+  supplierId: number;
+  orderDate: string;
+  expectedDate: string | null;
+  status: string;
+  itemCount: number;
+  totalQuantity: number;
+  receivedQuantity: number;
+  totalCost: number;
+}
+
+export interface StockInReport {
+  id: number;
+  receivedAt: string;
+  receiptNumber: string;
+  purchaseOrderNumber: string;
+  supplier: string;
+  supplierId: number;
+  product: string;
+  productId: number;
+  unit: string;
+  quantity: number;
+  unitCost: number;
+  totalCost: number;
+  reference: string | null;
+}
+
+export interface SupplierPurchaseReport {
+  supplier: string;
+  supplierId: number;
+  product: string;
+  productId: number;
+  unit: string;
+  receiptCount: number;
+  totalQuantityReceived: number;
+  totalPurchaseCost: number;
+  lastReceivedAt: string;
+}

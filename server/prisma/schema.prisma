@@ -54,6 +54,14 @@ enum DeliveryStatus {
   CANCELLED
 }
 
+enum PurchaseOrderStatus {
+  DRAFT
+  ORDERED
+  PARTIALLY_RECEIVED
+  RECEIVED
+  CANCELLED
+}
+
 model Role {
   id          Int      @id @default(autoincrement())
   name        String   @unique
@@ -149,6 +157,7 @@ model Supplier {
   updatedAt DateTime @updatedAt
 
   @@index([status])
+  purchaseOrders PurchaseOrder[]
   @@map("suppliers")
 }
 
@@ -166,6 +175,8 @@ model Product {
   inventory     Inventory?
   deliveryItems DeliveryItem[]
   orderItems    OrderItem[]
+  purchaseOrderItems PurchaseOrderItem[]
+  purchaseReceiptItems PurchaseReceiptItem[]
 
   @@map("products")
 }
@@ -198,6 +209,7 @@ model StockMovement {
   createdAt DateTime @default(now())
 
   inventory Inventory @relation(fields: [inventoryId], references: [id], onDelete: Cascade)
+  purchaseReceiptItem PurchaseReceiptItem?
 
   @@index([inventoryId])
   @@index([type])
@@ -278,4 +290,78 @@ model DeliveryItem {
   @@index([deliveryId])
   @@index([productId])
   @@map("delivery_items")
+}
+
+model PurchaseOrder {
+  id         Int                @id @default(autoincrement())
+  poNumber   String             @unique
+  supplierId Int
+  orderDate  DateTime           @default(now())
+  expectedDate DateTime?
+  status     PurchaseOrderStatus @default(DRAFT)
+  notes      String?
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+
+  supplier Supplier             @relation(fields: [supplierId], references: [id])
+  items    PurchaseOrderItem[]
+  receipts PurchaseReceipt[]
+
+  @@index([supplierId])
+  @@index([status])
+  @@index([orderDate])
+  @@map("purchase_orders")
+}
+
+model PurchaseOrderItem {
+  id                 Int      @id @default(autoincrement())
+  purchaseOrderId    Int
+  productId          Int
+  quantity           Int
+  receivedQuantity   Int      @default(0)
+  unitCost           Decimal  @db.Decimal(12, 2)
+
+  purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  product       Product       @relation(fields: [productId], references: [id])
+  receiptItems  PurchaseReceiptItem[]
+
+  @@unique([purchaseOrderId, productId])
+  @@index([productId])
+  @@map("purchase_order_items")
+}
+
+model PurchaseReceipt {
+  id              Int      @id @default(autoincrement())
+  receiptNumber   String   @unique
+  purchaseOrderId Int
+  receivedAt      DateTime @default(now())
+  reference       String?
+  notes           String?
+  createdAt       DateTime @default(now())
+
+  purchaseOrder PurchaseOrder       @relation(fields: [purchaseOrderId], references: [id])
+  items         PurchaseReceiptItem[]
+
+  @@index([purchaseOrderId])
+  @@index([receivedAt])
+  @@map("purchase_receipts")
+}
+
+model PurchaseReceiptItem {
+  id                    Int      @id @default(autoincrement())
+  purchaseReceiptId     Int
+  purchaseOrderItemId   Int
+  productId             Int
+  quantity              Int
+  unitCost              Decimal  @db.Decimal(12, 2)
+  stockMovementId       Int      @unique
+
+  purchaseReceipt   PurchaseReceipt   @relation(fields: [purchaseReceiptId], references: [id], onDelete: Cascade)
+  purchaseOrderItem PurchaseOrderItem @relation(fields: [purchaseOrderItemId], references: [id])
+  product           Product           @relation(fields: [productId], references: [id])
+  stockMovement     StockMovement     @relation(fields: [stockMovementId], references: [id])
+
+  @@index([purchaseOrderItemId])
+  @@index([productId])
+  @@map("purchase_receipt_items")
 }

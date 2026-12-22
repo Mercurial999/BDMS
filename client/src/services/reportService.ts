@@ -8,6 +8,9 @@ import type {
   SalesDetailReport,
   SalesReportSummary,
   StockMovementReport,
+  PurchaseOrderReport,
+  StockInReport,
+  SupplierPurchaseReport,
 } from "../types/report.types";
 
 function queryString({ from, to }: ReportDateRange = {}): string {
@@ -49,4 +52,37 @@ export function getStockMovementReport(dates?: ReportDateRange) {
 
 export function getDeliveryReport(dates?: ReportDateRange) {
   return getReport<DeliveryReport[]>("/reports/deliveries", dates);
+}
+export interface PurchaseReportFilters extends ReportDateRange {
+  supplierId?: number;
+  productId?: number;
+  status?: string;
+}
+
+function purchaseQuery(filters: PurchaseReportFilters = {}): string {
+  const params = new URLSearchParams();
+  if (filters.from) params.set("from", filters.from);
+  if (filters.to) params.set("to", filters.to);
+  if (filters.supplierId) params.set("supplierId", String(filters.supplierId));
+  if (filters.productId) params.set("productId", String(filters.productId));
+  if (filters.status) params.set("status", filters.status);
+  const query = params.toString();
+  return query ? "?" + query : "";
+}
+
+async function getPurchaseReport<T>(endpoint: string, filters?: PurchaseReportFilters): Promise<T> {
+  const response = await apiRequest<{ data: T }>(endpoint + purchaseQuery(filters));
+  return response.data;
+}
+
+export function getPurchaseOrderReport(filters?: PurchaseReportFilters) {
+  return getPurchaseReport<PurchaseOrderReport[]>("/reports/purchase-orders", filters);
+}
+
+export function getStockInReport(filters?: PurchaseReportFilters) {
+  return getPurchaseReport<StockInReport[]>("/reports/stock-in", filters);
+}
+
+export function getSupplierPurchaseReport(filters?: PurchaseReportFilters) {
+  return getPurchaseReport<SupplierPurchaseReport[]>("/reports/supplier-purchases", filters);
 }
