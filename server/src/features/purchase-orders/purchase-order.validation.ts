@@ -15,7 +15,7 @@ export const createPurchaseOrderSchema = z.object({
 
 export const updatePurchaseOrderSchema = z.object({
   supplierId: z.number().int().positive().optional(),
-  expectedDate: z.union([z.coerce.date(), z.null()]).optional(),
+  expectedDate: z.union([z.null(), z.coerce.date()]).optional(),
   notes: z.string().trim().nullable().optional(),
   items: z.array(itemSchema).min(1).optional(),
 }).refine(value => Object.keys(value).length > 0, { message: "Provide at least one field to update." });
