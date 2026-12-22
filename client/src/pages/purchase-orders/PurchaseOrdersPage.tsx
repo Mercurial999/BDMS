@@ -13,6 +13,13 @@ type DraftLine = { productId: string; quantity: string; unitCost: string };
 const blankLine = (): DraftLine => ({ productId: "", quantity: "1", unitCost: "0" });
 const statuses: PurchaseOrderStatus[] = ["DRAFT", "ORDERED", "PARTIALLY_RECEIVED", "RECEIVED", "CANCELLED"];
 const peso = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" });
+const getLocalDateInputValue = () => {
+  const date = new Date();
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
 
 function PurchaseOrdersPage() {
   const { hasPermission } = useAuth();
@@ -31,7 +38,7 @@ function PurchaseOrdersPage() {
   const [form, setForm] = useState({ supplierId: "", expectedDate: "", notes: "" });
   const [lines, setLines] = useState<DraftLine[]>([blankLine()]);
   const [receiptQuantities, setReceiptQuantities] = useState<Record<number, string>>({});
-  const [receiptMeta, setReceiptMeta] = useState({ receivedAt: new Date().toISOString().slice(0, 10), reference: "", notes: "" });
+  const [receiptMeta, setReceiptMeta] = useState({ receivedAt: getLocalDateInputValue(), reference: "", notes: "" });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
