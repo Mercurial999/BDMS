@@ -33,6 +33,9 @@ function InventoryPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [isInitializing, setIsInitializing] = useState(false);
   const [minimumStock, setMinimumStock] = useState("0");
+  const [editingMinimumId, setEditingMinimumId] = useState<number | null>(null);
+  const [minimumStockDraft, setMinimumStockDraft] = useState("");
+  const [isUpdatingMinimum, setIsUpdatingMinimum] = useState(false);
 
   async function load(): Promise<void> {
     try {
@@ -93,18 +96,37 @@ function InventoryPage() {
     }
   }
 
-  async function updateMinimum(id: number, value: string): Promise<void> {
-    const nextMinimum = Number(value);
+  function startMinimumEdit(item: InventoryItem): void {
+    setEditingMinimumId(item.id);
+    setMinimumStockDraft(String(Number(item.minimumStock)));
+    setError(null);
+    setSuccess(null);
+  }
+
+  function cancelMinimumEdit(): void {
+    setEditingMinimumId(null);
+    setMinimumStockDraft("");
+  }
+
+  async function saveMinimum(id: number): Promise<void> {
+    const nextMinimum = Number(minimumStockDraft);
     if (!Number.isInteger(nextMinimum) || nextMinimum < 0 || nextMinimum > 2_147_483_647) {
       setError("Minimum stock must be a whole number from 0 to 2,147,483,647.");
       return;
     }
+    setIsUpdatingMinimum(true);
+    setError(null);
+    setSuccess(null);
     try {
       await updateInventory(id, { minimumStock: nextMinimum });
+      setEditingMinimumId(null);
+      setMinimumStockDraft("");
       setSuccess("Minimum stock threshold updated.");
       await load();
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Unable to update inventory.");
+    } finally {
+      setIsUpdatingMinimum(false);
     }
   }
 
@@ -184,7 +206,16 @@ function InventoryPage() {
           <label className={labelClass}>Stock status<select className={inputClass} value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as StockStatusFilter)}><option value="ALL">All statuses</option><option value="NORMAL">Normal</option><option value="LOW_STOCK">Low stock</option><option value="OUT_OF_STOCK">Out of stock</option></select></label>
           <p className="pb-2 text-sm text-stone-500">{filteredItems.length} of {items.length} products</p>
         </div>
-        <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-sm"><thead className="border-b border-stone-200 text-xs uppercase tracking-wide text-stone-500"><tr><th className="p-3">Product</th><th className="p-3">Quantity on hand</th><th className="p-3">Minimum stock</th><th className="p-3">Status</th></tr></thead><tbody>{filteredItems.map((item) => <tr className="border-b border-stone-100 last:border-0" key={item.id}><td className="p-3 font-semibold text-stone-800">{item.productName}</td><td className="p-3 font-semibold tabular-nums">{Number(item.quantity).toLocaleString()}</td><td className="p-3"><input aria-label={`Minimum stock for ${item.productName}`} className="w-28 rounded-lg border border-stone-300 px-2 py-1.5" type="number" min="0" max="2147483647" step="1" defaultValue={Number(item.minimumStock)} onBlur={(event) => { if (Number(event.target.value) !== Number(item.minimumStock)) void updateMinimum(item.id, event.target.value); }} /></td><td className="p-3"><StatusBadge value={item.stockStatus} /></td></tr>)}</tbody></table></div>
+        <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-sm"><thead className="border-b border-stone-200 text-xs uppercase tracking-wide text-stone-500"><tr><th className="p-3">Product</th><th className="p-3">Quantity on hand</th><th className="p-3">Minimum stock</th><th className="p-3">Status</th></tr></thead><tbody>{filteredItems.map((item) => <tr className="border-b border-stone-100 last:border-0" key={item.id}><td className="p-3 font-semibold text-stone-800">{item.productName}</td><td className="p-3 font-semibold tabular-nums">{Number(item.quantity).toLocaleString()}</td><td className="p-3">
+              {editingMinimumId === item.id ? <div className="flex items-center gap-2">
+                <input aria-label={`Minimum stock for ${item.productName}`} className="w-24 rounded-lg border border-stone-300 px-2 py-1.5" type="number" min="0" max="2147483647" step="1" value={minimumStockDraft} disabled={isUpdatingMinimum} onChange={(event) => setMinimumStockDraft(event.target.value)} />
+                <button type="button" className="rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50" disabled={isUpdatingMinimum} onClick={() => void saveMinimum(item.id)}>{isUpdatingMinimum ? "Saving..." : "Save"}</button>
+                <button type="button" className="rounded-md border border-stone-300 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-50" disabled={isUpdatingMinimum} onClick={cancelMinimumEdit}>Cancel</button>
+              </div> : <div className="flex items-center gap-3">
+                <span className="tabular-nums">{Number(item.minimumStock).toLocaleString()}</span>
+                <button type="button" className="font-semibold text-emerald-800 hover:underline" onClick={() => startMinimumEdit(item)}>Edit</button>
+              </div>}
+            </td><td className="p-3"><StatusBadge value={item.stockStatus} /></td></tr>)}</tbody></table></div>
         {filteredItems.length === 0 && <p className="p-6 text-center text-sm text-stone-500">No inventory products match these filters.</p>}
       </div>
     </div>}
