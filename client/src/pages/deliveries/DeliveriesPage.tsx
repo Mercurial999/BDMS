@@ -7,6 +7,10 @@ import { getOrders } from "../../services/orderService";
 import type { Delivery } from "../../types/delivery.types";
 import type { Order } from "../../types/order.types";
 
+function money(value: number | string): string {
+  return new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" }).format(Number(value));
+}
+
 function DeliveriesPage() {
   const { hasPermission } = useAuth();
   const canReadDeliveries = hasPermission("deliveries.read");
@@ -93,13 +97,14 @@ function DeliveriesPage() {
             <p className="py-6 text-center text-sm text-stone-500">No deliveries have been created yet.</p>
           ) : (
             <table className="w-full min-w-[620px] text-left text-sm">
-              <thead className="border-b border-stone-200 text-stone-500"><tr><th className="p-3">Delivery</th><th className="p-3">Order</th><th className="p-3">Customer</th><th className="p-3">Date</th><th className="p-3">Status</th><th className="p-3">Action</th></tr></thead>
+              <thead className="border-b border-stone-200 text-stone-500"><tr><th className="p-3">Delivery</th><th className="p-3">Order</th><th className="p-3">Customer</th><th className="p-3">Date</th><th className="p-3">Total</th><th className="p-3">Status</th><th className="p-3">Action</th></tr></thead>
               <tbody>{deliveries.map((delivery) => (
                 <tr className="border-b border-stone-100" key={delivery.id}>
                   <td className="p-3">#{delivery.id}</td>
                   <td className="p-3">#{delivery.orderId}</td>
                   <td className="p-3">{delivery.customer?.name ?? delivery.customerId}</td>
                   <td className="p-3">{new Date(delivery.deliveryDate).toLocaleDateString()}</td>
+                  <td className="p-3"><div className="font-semibold">{money(delivery.totalAmount)}</div>{Number(delivery.discountPercent) > 0 && <div className="text-xs text-stone-500">{Number(delivery.discountPercent).toFixed(2)}% discount</div>}</td>
                   <td className="p-3"><StatusBadge value={delivery.status} /></td>
                   <td className="p-3">{delivery.status === "DRAFT" && canUpdate ? <button className="font-semibold text-amber-700 underline" onClick={() => void finish(delivery.id)}>Complete</button> : "—"}</td>
                 </tr>
