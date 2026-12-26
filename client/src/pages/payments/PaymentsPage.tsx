@@ -28,7 +28,7 @@ function PaymentsPage() {
   async function load() {
     try {
       setError(null);
-      const result = await Promise.all([canRead ? getDeliveryBalances() : Promise.resolve([]), canRead ? getPayments() : Promise.resolve([])]);
+      const result = await Promise.all([canRead || canCreate ? getDeliveryBalances() : Promise.resolve([]), canRead ? getPayments() : Promise.resolve([])]);
       setBalances(result[0]);
       setPayments(result[1]);
     } catch (e) {
