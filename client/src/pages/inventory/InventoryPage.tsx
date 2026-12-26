@@ -61,7 +61,7 @@ function InventoryPage() {
   const productsWithoutInventory = products.filter((product) => product.status === "ACTIVE" && !inventoryProductIds.has(product.id));
   const lowStockCount = items.filter((item) => item.stockStatus === "LOW_STOCK").length;
   const outOfStockCount = items.filter((item) => item.stockStatus === "OUT_OF_STOCK").length;
-  const totalUnits = items.reduce((total, item) => total + Number(item.quantity), 0);
+  const productsWithStock = items.filter((item) => Number(item.quantity) > 0).length;
 
   const filteredItems = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -118,7 +118,7 @@ function InventoryPage() {
 
   async function saveMinimum(id: number): Promise<void> {
     const nextMinimum = Number(minimumStockDraft);
-    if (!Number.isInteger(nextMinimum) || nextMinimum < 0 || nextMinimum > 2_147_483_647) {
+    if (minimumStockDraft.trim() === "" || !Number.isInteger(nextMinimum) || nextMinimum < 0 || nextMinimum > 2_147_483_647) {
       setError("Minimum stock must be a whole number from 0 to 2,147,483,647.");
       return;
     }
@@ -191,7 +191,7 @@ function InventoryPage() {
 
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <div className="surface p-4"><p className="text-sm text-stone-500">Inventory products</p><p className="mt-1 text-2xl font-bold text-stone-900">{items.length}</p></div>
-      <div className="surface p-4"><p className="text-sm text-stone-500">Total units on hand</p><p className="mt-1 text-2xl font-bold text-stone-900">{totalUnits.toLocaleString()}</p></div>
+      <div className="surface p-4"><p className="text-sm text-stone-500">Products with stock</p><p className="mt-1 text-2xl font-bold text-stone-900">{productsWithStock.toLocaleString()}</p></div>
       <div className="surface p-4"><p className="text-sm text-stone-500">Low stock</p><p className="mt-1 text-2xl font-bold text-amber-700">{lowStockCount}</p></div>
       <div className="surface p-4"><p className="text-sm text-stone-500">Out of stock</p><p className="mt-1 text-2xl font-bold text-red-700">{outOfStockCount}</p></div>
     </div>
