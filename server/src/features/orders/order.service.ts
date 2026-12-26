@@ -308,12 +308,21 @@ export class OrderService {
       throw new ValidationError("Discount must be between 0% and 50%");
     }
 
-    return this.orderRepository.update(id, {
-      ...data,
-      ...(data.discountPercent !== undefined
-        ? { discountPercent: new Prisma.Decimal(data.discountPercent).toDecimalPlaces(2) }
-        : {}),
-    });
+    const { discountPercent, ...orderData } = data;
+    const updateData: {
+      customerId?: number;
+      orderDate?: Date;
+      notes?: string;
+      discountPercent?: Prisma.Decimal;
+    } = { ...orderData };
+
+    if (discountPercent !== undefined) {
+      updateData.discountPercent = new Prisma.Decimal(
+        String(discountPercent),
+      ).toDecimalPlaces(2);
+    }
+
+    return this.orderRepository.update(id, updateData);
   }
 
   async confirmOrder(id: number) {
