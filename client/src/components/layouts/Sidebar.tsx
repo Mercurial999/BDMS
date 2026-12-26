@@ -12,6 +12,7 @@ const navigationItems = [
   { label: "Customers", path: "/customers", permission: "customers.read" },
   { label: "Orders", path: "/orders", permission: "orders.read" },
   { label: "Deliveries", path: "/deliveries", permission: "deliveries.read" },
+  { label: "Payments", path: "/payments", permission: "payments.read" },
   { label: "Sales", path: "/sales", permission: "reports.read" },
   { label: "Reports", path: "/reports", permission: "reports.read" },
 ];
