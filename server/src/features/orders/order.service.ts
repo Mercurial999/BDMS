@@ -39,6 +39,7 @@ export class OrderService {
     customerId: number;
     orderDate?: Date;
     notes?: string;
+    discountPercent?: number;
     items: {
       productId: number;
       quantity: number;
@@ -117,10 +118,16 @@ export class OrderService {
       });
     }
 
+    const discountPercent = data.discountPercent ?? 0;
+    if (!Number.isFinite(discountPercent) || discountPercent < 0 || discountPercent > 50) {
+      throw new ValidationError("Discount must be between 0% and 50%");
+    }
+
     return this.orderRepository.create({
       customerId: data.customerId,
       orderDate: data.orderDate ?? new Date(),
       notes: data.notes,
+      discountPercent: new Prisma.Decimal(discountPercent).toDecimalPlaces(2),
       items: orderItems,
     });
   }
@@ -261,6 +268,7 @@ export class OrderService {
       customerId?: number;
       orderDate?: Date;
       notes?: string;
+      discountPercent?: number;
     },
   ) {
     this.validateId(id, "order");
@@ -295,7 +303,26 @@ export class OrderService {
       }
     }
 
-    return this.orderRepository.update(id, data);
+    if (data.discountPercent !== undefined &&
+      (!Number.isFinite(data.discountPercent) || data.discountPercent < 0 || data.discountPercent > 50)) {
+      throw new ValidationError("Discount must be between 0% and 50%");
+    }
+
+    const { discountPercent, ...orderData } = data;
+    const updateData: {
+      customerId?: number;
+      orderDate?: Date;
+      notes?: string;
+      discountPercent?: Prisma.Decimal;
+    } = { ...orderData };
+
+    if (discountPercent !== undefined) {
+      updateData.discountPercent = new Prisma.Decimal(
+        String(discountPercent),
+      ).toDecimalPlaces(2);
+    }
+
+    return this.orderRepository.update(id, updateData);
   }
 
   async confirmOrder(id: number) {

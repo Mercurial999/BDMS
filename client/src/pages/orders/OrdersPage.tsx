@@ -30,8 +30,9 @@ function money(value: number | string): string {
 }
 
 function OrderTotal({ order }: { order: Order }) {
-  const total = order.items.reduce((sum, item) => sum + Number(item.subtotal), 0);
-  return <span className="font-semibold text-stone-800">{money(total)}</span>;
+  const gross = order.items.reduce((sum, item) => sum + Number(item.subtotal), 0);
+  const discount = gross * Number(order.discountPercent ?? 0) / 100;
+  return <span className="font-semibold text-stone-800">{money(gross - discount)}</span>;
 }
 
 function OrdersPage() {
@@ -48,10 +49,12 @@ function OrdersPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [customerId, setCustomerId] = useState("");
   const [notes, setNotes] = useState("");
+  const [discountPercent, setDiscountPercent] = useState("0");
   const [draftItems, setDraftItems] = useState<DraftItem[]>([{ ...emptyItem }]);
   const [editingOrderId, setEditingOrderId] = useState<number | null>(null);
   const [editCustomerId, setEditCustomerId] = useState("");
   const [editNotes, setEditNotes] = useState("");
+  const [editDiscountPercent, setEditDiscountPercent] = useState("0");
   const [newItemByOrder, setNewItemByOrder] = useState<Record<number, DraftItem>>({});
   const [itemQuantities, setItemQuantities] = useState<Record<number, string>>({});
   const [search, setSearch] = useState("");
@@ -103,9 +106,15 @@ function OrdersPage() {
     setIsSaving(true);
     setError(null);
     try {
-      await createOrder({ customerId: parsedCustomerId, notes, items });
+      const discount = Number(discountPercent);
+      if (!Number.isFinite(discount) || discount < 0 || discount > 50) {
+        setError("Discount must be between 0% and 50%.");
+        return;
+      }
+      await createOrder({ customerId: parsedCustomerId, notes, discountPercent: discount, items });
       setCustomerId("");
       setNotes("");
+      setDiscountPercent("0");
       setDraftItems([{ ...emptyItem }]);
       await load();
     } catch (requestError) {
@@ -119,6 +128,7 @@ function OrdersPage() {
     setEditingOrderId(order.id);
     setEditCustomerId(String(order.customerId));
     setEditNotes(order.notes ?? "");
+    setEditDiscountPercent(String(order.discountPercent ?? 0));
   }
 
   async function saveDetails(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -126,7 +136,12 @@ function OrdersPage() {
     if (!editingOrderId) return;
     setIsSaving(true);
     try {
-      await updateOrder(editingOrderId, { customerId: Number(editCustomerId), notes: editNotes });
+      const discount = Number(editDiscountPercent);
+      if (!Number.isFinite(discount) || discount < 0 || discount > 50) {
+        setError("Discount must be between 0% and 50%.");
+        return;
+      }
+      await updateOrder(editingOrderId, { customerId: Number(editCustomerId), notes: editNotes, discountPercent: discount });
       setEditingOrderId(null);
       await load();
     } catch (requestError) {
@@ -238,7 +253,8 @@ function OrdersPage() {
                 </table>
               </div>
 
-              {order.notes && <p className="mt-3 text-sm text-stone-600">Notes: {order.notes}</p>}
+              <p className="mt-3 text-sm text-stone-600">Order discount: {Number(order.discountPercent ?? 0).toFixed(2)}%</p>
+              {order.notes && <p className="mt-1 text-sm text-stone-600">Notes: {order.notes}</p>}
               {order.status === "PENDING" && canUpdate && (
                 <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-stone-100 pt-3">
                   {canEditDetails && <button className="text-sm font-semibold text-amber-700 underline" onClick={() => beginEdit(order)}>Edit order details</button>}
@@ -279,6 +295,10 @@ function OrdersPage() {
                 </div>
               ))}
             </div>
+            <label className="block space-y-1 text-sm font-medium text-stone-700">Discount (%)
+              <input className="w-full rounded border border-stone-300 px-3 py-2" type="number" min="0" max="50" step="0.01" value={discountPercent} onChange={(event) => setDiscountPercent(event.target.value)} />
+              <span className="text-xs font-normal text-stone-500">Manual order-level discount, maximum 50%.</span>
+            </label>
             <label className="block space-y-1 text-sm font-medium text-stone-700">Notes
               <textarea className="w-full rounded border border-stone-300 px-3 py-2" rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Optional order notes" />
             </label>
@@ -293,6 +313,9 @@ function OrdersPage() {
             <h3 className="text-lg font-semibold">Edit order #{editingOrderId}</h3>
             <label className="block space-y-1 text-sm">Customer
               <select className="w-full rounded border border-stone-300 px-3 py-2" value={editCustomerId} onChange={(event) => setEditCustomerId(event.target.value)}>{customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.name}</option>)}</select>
+            </label>
+            <label className="block space-y-1 text-sm">Discount (%)
+              <input className="w-full rounded border border-stone-300 px-3 py-2" type="number" min="0" max="50" step="0.01" value={editDiscountPercent} onChange={(event) => setEditDiscountPercent(event.target.value)} />
             </label>
             <label className="block space-y-1 text-sm">Notes
               <textarea className="w-full rounded border border-stone-300 px-3 py-2" rows={3} value={editNotes} onChange={(event) => setEditNotes(event.target.value)} />

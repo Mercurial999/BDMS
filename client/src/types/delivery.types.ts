@@ -15,6 +15,10 @@ export interface Delivery {
   customerId: number;
   deliveryDate: string;
   status: DeliveryStatus;
+  grossSubtotal: number | string;
+  discountPercent: number | string;
+  discountAmount: number | string;
+  totalAmount: number | string;
   notes?: string | null;
   customer?: { name: string };
   items: DeliveryItem[];

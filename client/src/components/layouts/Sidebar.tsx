@@ -1,7 +1,7 @@
 import { NavLink } from "react-router-dom";
 import { useAuth } from "../../context/useAuth";
 
-const navigationItems = [
+const navigationItems: { label: string; path: string; permission: string | string[] | null }[] = [
   { label: "Dashboard", path: "/dashboard", permission: null },
   { label: "Users", path: "/users", permission: "users.read" },
   { label: "Roles", path: "/roles", permission: "roles.read" },
@@ -12,6 +12,7 @@ const navigationItems = [
   { label: "Customers", path: "/customers", permission: "customers.read" },
   { label: "Orders", path: "/orders", permission: "orders.read" },
   { label: "Deliveries", path: "/deliveries", permission: "deliveries.read" },
+  { label: "Payments", path: "/payments", permission: ["payments.read", "payments.create"] },
   { label: "Sales", path: "/sales", permission: "reports.read" },
   { label: "Reports", path: "/reports", permission: "reports.read" },
 ];
@@ -27,7 +28,7 @@ function Sidebar() {
       </div>
 
       <nav className="sidebar-navigation">
-        {navigationItems.filter((item) => !item.permission || hasPermission(item.permission)).map((item) => (
+        {navigationItems.filter((item) => !item.permission || (Array.isArray(item.permission) ? item.permission.some(hasPermission) : hasPermission(item.permission))).map((item) => (
           <NavLink
             key={item.path}
             to={item.path}

@@ -11,6 +11,7 @@ import { deliveryRepository } from "./delivery.repository.js";
 import { inventoryRepository } from "../inventory/inventory.repository.js";
 import { stockMovementRepository } from "../stock-movements/stock-movement.repository.js";
 import { orderRepository } from "../orders/order.repository.js";
+import { Prisma } from "../../generated/prisma/client.js";
 
 
 export class DeliveryService {
@@ -88,11 +89,23 @@ export class DeliveryService {
     subtotal: item.subtotal,
   }));
 
+  const grossSubtotal = items.reduce(
+    (sum, item) => sum.add(item.subtotal),
+    new Prisma.Decimal(0),
+  );
+  const discountPercent = new Prisma.Decimal(order.discountPercent);
+  const discountAmount = grossSubtotal.mul(discountPercent).div(100).toDecimalPlaces(2);
+  const totalAmount = grossSubtotal.sub(discountAmount).toDecimalPlaces(2);
+
   return this.deliveryRepository.createFromOrder({
     orderId: order.id,
     customerId: order.customerId,
     deliveryDate: data.deliveryDate,
     notes: data.notes,
+    grossSubtotal,
+    discountPercent,
+    discountAmount,
+    totalAmount,
     items,
   });
 }
@@ -100,22 +113,25 @@ export class DeliveryService {
 async cancelDelivery(id: number) {
   this.validateId(id);
 
-  const delivery = await this.deliveryRepository.findById(id);
+  return prisma.$transaction(async (tx) => {
+    const lockedDelivery = await this.deliveryRepository.findForUpdate(id, tx);
+    if (!lockedDelivery) {
+      throw new NotFoundError("Delivery not found");
+    }
+    if (lockedDelivery.status !== "DRAFT") {
+      throw new ValidationError("Only draft deliveries can be cancelled");
+    }
 
-  if (!delivery) {
-    throw new NotFoundError("Delivery not found");
-  }
+    const delivery = await this.deliveryRepository.findById(id, tx);
+    if (!delivery) {
+      throw new NotFoundError("Delivery not found");
+    }
+    if (delivery.paymentAllocations.length > 0) {
+      throw new ConflictError("Cannot cancel a delivery receipt with recorded payments");
+    }
 
-  if (delivery.status !== "DRAFT") {
-    throw new ValidationError(
-      "Only draft deliveries can be cancelled",
-    );
-  }
-
-  return this.deliveryRepository.updateStatus(
-    id,
-    "CANCELLED",
-  );
+    return this.deliveryRepository.updateStatus(id, "CANCELLED", tx);
+  });
 }
 
 async completeDelivery(id: number) {

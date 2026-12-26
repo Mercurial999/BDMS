@@ -201,6 +201,16 @@ const permissions = [
     description: "Delete sales",
   },
 
+  // Payments
+  {
+    name: "payments.read",
+    description: "View customer payments and delivery balances",
+  },
+  {
+    name: "payments.create",
+    description: "Record customer payments",
+  },
+
   // Reports
   {
     name: "reports.read",

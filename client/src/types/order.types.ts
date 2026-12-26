@@ -15,6 +15,7 @@ export interface Order {
   status: OrderStatus;
   orderDate: string;
   notes?: string | null;
+  discountPercent: number | string;
   customer?: { name: string };
   items: OrderItem[];
   delivery?: { id: number; status: "DRAFT" | "COMPLETED" | "CANCELLED" } | null;

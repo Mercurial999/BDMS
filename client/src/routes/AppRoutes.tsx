@@ -15,6 +15,7 @@ import ProductsPage from "../pages/products/ProductsPage";
 import SuppliersPage from "../pages/suppliers/SuppliersPage";
 import PurchaseOrdersPage from "../pages/purchase-orders/PurchaseOrdersPage";
 import SalesPage from "../pages/sales/SalesPage";
+import PaymentsPage from "../pages/payments/PaymentsPage";
 
 import ProtectedRoutes from "./ProtectedRoutes";
 
@@ -40,6 +41,7 @@ function AppRoutes() {
             <Route path="orders" element={<OrdersPage />} />
             <Route path="deliveries" element={<DeliveriesPage />} />
             <Route path="sales" element={<SalesPage />} />
+            <Route path="payments" element={<PaymentsPage />} />
             <Route path="reports" element={<ReportsPage />} />
           </Route>
         </Route>

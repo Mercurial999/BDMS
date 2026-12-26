@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DeliveryService } from "../src/features/deliveries/delivery.service.js";
-import { ValidationError } from "../src/shared/errors/index.js";
+import { ConflictError, ValidationError } from "../src/shared/errors/index.js";
 
 const mocks = vi.hoisted(() => ({
   deliveryFindForUpdate: vi.fn(),
@@ -177,5 +177,35 @@ describe("Delivery completion and inventory integrity", () => {
 
     expect(mocks.deliveryUpdateStatus).not.toHaveBeenCalled();
     expect(mocks.orderUpdate).not.toHaveBeenCalled();
+  });
+
+  it("prevents cancelling a delivery receipt that has recorded payments", async () => {
+    mocks.deliveryFindForUpdate.mockResolvedValue({ id: delivery.id, status: "DRAFT" });
+    mocks.deliveryFindById.mockResolvedValue({
+      ...delivery,
+      paymentAllocations: [{ id: 90, amount: "10.00" }],
+    });
+
+    await expect(deliveryService.cancelDelivery(delivery.id)).rejects.toBeInstanceOf(
+      ConflictError,
+    );
+    expect(mocks.deliveryUpdateStatus).not.toHaveBeenCalled();
+  });
+
+  it("cancels an unpaid draft delivery receipt", async () => {
+    mocks.deliveryFindForUpdate.mockResolvedValue({ id: delivery.id, status: "DRAFT" });
+    mocks.deliveryFindById.mockResolvedValue({
+      ...delivery,
+      paymentAllocations: [],
+    });
+    mocks.deliveryUpdateStatus.mockResolvedValue({ id: delivery.id, status: "CANCELLED" });
+
+    await deliveryService.cancelDelivery(delivery.id);
+
+    expect(mocks.deliveryUpdateStatus).toHaveBeenCalledWith(
+      delivery.id,
+      "CANCELLED",
+      tx,
+    );
   });
 });

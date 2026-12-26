@@ -14,6 +14,7 @@ export async function getOrders(): Promise<Order[]> {
 export async function createOrder(input: {
   customerId: number;
   notes?: string;
+  discountPercent?: number;
   items: { productId: number; quantity: number }[];
 }): Promise<Order> {
   const response = await apiRequest<{ data: Order }>("/orders", {
@@ -25,7 +26,7 @@ export async function createOrder(input: {
 
 export async function updateOrder(
   id: number,
-  input: { customerId?: number; notes?: string },
+  input: { customerId?: number; notes?: string; discountPercent?: number },
 ): Promise<Order> {
   const response = await apiRequest<{ data: Order }>(`/orders/${id}`, {
     method: "PATCH",
