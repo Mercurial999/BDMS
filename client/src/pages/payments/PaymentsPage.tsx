@@ -88,7 +88,7 @@ function PaymentsPage() {
             {balances.length === 0 && <p className="py-4 text-sm text-stone-500">No delivery receipts found.</p>}
           </div>}
         </section>
-        <section className="rounded-lg border border-stone-200 bg-white p-4 shadow-sm">
+        {canRead && <section className="rounded-lg border border-stone-200 bg-white p-4 shadow-sm">
           <h3 className="text-lg font-semibold text-stone-800">Payment history</h3>
           <div className="mt-3 space-y-3">
             {payments.map((payment) => <article key={payment.id} className="rounded border border-stone-100 p-3">
@@ -97,7 +97,7 @@ function PaymentsPage() {
             </article>)}
             {!loading && payments.length === 0 && <p className="text-sm text-stone-500">No payments recorded yet.</p>}
           </div>
-        </section>
+        </section>}
       </div>
       {canCreate && <form onSubmit={submit} className="h-fit space-y-4 rounded-lg border border-stone-200 bg-white p-5 shadow-sm">
         <div><h3 className="text-lg font-semibold">Record payment</h3><p className="mt-1 text-sm text-stone-500">Each payment is retained separately.</p></div>
