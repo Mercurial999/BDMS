@@ -11,6 +11,7 @@ import orderRoutes from "./features/orders/order.routes.js";
 import dashboardRoutes from "./features/dashboard/dashboard.routes.js";
 import supplierRoutes from "./features/suppliers/supplier.routes.js";
 import purchaseOrderRoutes from "./features/purchase-orders/purchase-order.routes.js";
+import paymentRoutes from "./features/payments/payment.routes.js";
 import cors from "cors";
 
 import { errorMiddleware } from "./middleware/error.middleware.js";
@@ -53,6 +54,8 @@ app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/suppliers", supplierRoutes);
 
 app.use("/api/purchase-orders", purchaseOrderRoutes);
+
+app.use("/api/payments", paymentRoutes);
 
 
 
