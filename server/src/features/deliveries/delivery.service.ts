@@ -89,18 +89,13 @@ export class DeliveryService {
     subtotal: item.subtotal,
   }));
 
-  return this.deliveryRepository.createFromOrder({
-    orderId: order.id,
-    customerId: order.customerId,
-    deliveryDate: data.deliveryDate,
-    notes: data.notes,
-    const grossSubtotal = items.reduce(
-      (sum, item) => sum.add(item.subtotal),
-      new Prisma.Decimal(0),
-    );
-    const discountPercent = new Prisma.Decimal(order.discountPercent);
-    const discountAmount = grossSubtotal.mul(discountPercent).div(100).toDecimalPlaces(2);
-    const totalAmount = grossSubtotal.sub(discountAmount).toDecimalPlaces(2);
+  const grossSubtotal = items.reduce(
+    (sum, item) => sum.add(item.subtotal),
+    new Prisma.Decimal(0),
+  );
+  const discountPercent = new Prisma.Decimal(order.discountPercent);
+  const discountAmount = grossSubtotal.mul(discountPercent).div(100).toDecimalPlaces(2);
+  const totalAmount = grossSubtotal.sub(discountAmount).toDecimalPlaces(2);
 
   return this.deliveryRepository.createFromOrder({
     orderId: order.id,
