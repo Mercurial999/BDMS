@@ -5,6 +5,7 @@ import { paymentService } from "../src/features/payments/payment.service.js";
 
 const createdCustomerIds: number[] = [];
 const createdDeliveryIds: number[] = [];
+const createdPaymentIds: number[] = [];
 
 async function createDelivery(totalAmount: string) {
   const suffix = `${Date.now()}-${Math.random()}`;
@@ -31,6 +32,16 @@ async function createDelivery(totalAmount: string) {
 }
 
 afterEach(async () => {
+  if (createdPaymentIds.length > 0) {
+    await prisma.paymentAllocation.deleteMany({
+      where: { paymentId: { in: createdPaymentIds } },
+    });
+    await prisma.payment.deleteMany({
+      where: { id: { in: createdPaymentIds } },
+    });
+    createdPaymentIds.length = 0;
+  }
+
   if (createdDeliveryIds.length > 0) {
     await prisma.paymentAllocation.deleteMany({
       where: { deliveryId: { in: createdDeliveryIds } },
@@ -64,6 +75,8 @@ describe("Payments PostgreSQL integration", () => {
         { deliveryId: second.id, amount: 50 },
       ],
     });
+
+    createdPaymentIds.push(payment.id);
 
     const persisted = await prisma.payment.findUniqueOrThrow({
       where: { id: payment.id },
@@ -99,7 +112,11 @@ describe("Payments PostgreSQL integration", () => {
       }),
     ]);
 
-    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    const successful = results.filter((result) => result.status === "fulfilled");
+    expect(successful).toHaveLength(1);
+    if (successful[0]?.status === "fulfilled") {
+      createdPaymentIds.push(successful[0].value.id);
+    }
     expect(results.filter((result) => result.status === "rejected")).toHaveLength(1);
 
     const allocations = await prisma.paymentAllocation.findMany({
