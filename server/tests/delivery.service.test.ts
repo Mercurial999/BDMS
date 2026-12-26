@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DeliveryService } from "../src/features/deliveries/delivery.service.js";
-import { ValidationError } from "../src/shared/errors/index.js";
+import { ConflictError, ValidationError } from "../src/shared/errors/index.js";
 
 const mocks = vi.hoisted(() => ({
   deliveryFindForUpdate: vi.fn(),
