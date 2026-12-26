@@ -8,8 +8,8 @@ export class SalesService {
     let totalQuantitySold = 0;
 
     for (const delivery of deliveries) {
+      totalSales += Number(delivery.totalAmount);
       for (const item of delivery.items) {
-        totalSales += Number(item.subtotal);
         totalQuantitySold += item.quantity;
       }
     }
