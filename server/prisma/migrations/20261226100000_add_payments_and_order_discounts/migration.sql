@@ -66,9 +66,6 @@ CREATE TABLE "payment_allocations" (
   CONSTRAINT "payment_allocations_amount_check" CHECK ("amount" > 0)
 );
 
-CREATE UNIQUE INDEX "payments_chequeNumber_paymentDate_idx"
-  ON "payments"("chequeNumber", "paymentDate")
-  WHERE "method" = 'CHEQUE';
 CREATE INDEX "payments_paymentDate_idx" ON "payments"("paymentDate");
 CREATE INDEX "payments_method_idx" ON "payments"("method");
 CREATE INDEX "payments_chequeNumber_idx" ON "payments"("chequeNumber");
